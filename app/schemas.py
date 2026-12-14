@@ -24,6 +24,7 @@ class OrderPayload(BaseModel):
     contact: str = Field(min_length=3, max_length=160)
     delivery_time: str = Field(min_length=2, max_length=160)
     items: list[OrderItem] = Field(min_length=1, max_length=50)
+    promo_code: str | None = Field(default=None, max_length=32)
 
     @field_validator("items")
     @classmethod
