@@ -42,3 +42,88 @@ dialog{border:1px solid #59416f;border-radius:22px;background:#171222;color:whit
 @keyframes brandPulse{0%,100%{box-shadow:0 0 18px rgba(164,103,255,.22)}50%{box-shadow:0 0 30px rgba(164,103,255,.5)}}
 @media(min-width:600px){.product-art{height:250px}.product-grid{gap:26px 18px}.hero{padding:34px}.hero h1{font-size:38px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Smoke on the Water — smoke / water visual theme */
+:root{
+  --bg:#07131c;--panel:#101e29;--panel-2:#1a2a36;
+  --purple:#368fc0;--purple-2:#b7c8d3;--pink:#8bc9e8;
+  --muted:#91a5b2;--text:#f2f7fa;--line:#294252;
+  --glow:rgba(63,164,215,.26)
+}
+body{
+  isolation:isolate;
+  background:linear-gradient(180deg,#1d2228 0%,#111d27 24%,#091722 58%,#06121b 100%);
+  color:var(--text)
+}
+body:before,body:after{
+  content:"";position:fixed;left:-15%;width:130%;pointer-events:none;z-index:-1;
+}
+body:before{
+  top:-90px;height:370px;opacity:.34;filter:blur(35px);
+  background:
+    radial-gradient(ellipse at 18% 45%,rgba(211,218,222,.62),transparent 42%),
+    radial-gradient(ellipse at 55% 18%,rgba(158,170,178,.48),transparent 45%),
+    radial-gradient(ellipse at 88% 55%,rgba(202,208,211,.4),transparent 38%);
+  animation:smokeDrift 19s ease-in-out infinite alternate;
+}
+body:after{
+  bottom:-115px;height:330px;opacity:.62;filter:blur(22px);
+  background:
+    radial-gradient(ellipse at 20% 75%,rgba(20,105,154,.8),transparent 52%),
+    radial-gradient(ellipse at 60% 90%,rgba(28,139,190,.65),transparent 48%),
+    radial-gradient(ellipse at 90% 65%,rgba(33,91,135,.75),transparent 44%);
+  animation:waterFlow 12s ease-in-out infinite alternate;
+}
+.topbar{
+  background:rgba(20,27,33,.78);
+  border-bottom:1px solid rgba(195,210,220,.14)
+}
+.brand-mark{
+  background:linear-gradient(145deg,#c7d0d5,#526d7d 75%);
+  border-color:#dbe4e9;color:#10212c
+}
+.brand-copy small,.eyebrow{color:#b6c8d2}
+.icon-btn{background:rgba(27,43,54,.9);border-color:#3a5667}
+.hero{
+  background:
+    radial-gradient(ellipse at 80% 10%,rgba(196,207,213,.38),transparent 38%),
+    radial-gradient(ellipse at 10% 110%,rgba(25,126,177,.58),transparent 52%),
+    linear-gradient(130deg,#36434c,#142b3a 75%);
+  border-color:rgba(190,213,225,.24)
+}
+.hero h1 em{color:#a7d9f1}
+.category.active{background:linear-gradient(120deg,#438eb6,#175477);border-color:#8ac8e8;box-shadow:0 6px 20px rgba(48,143,190,.28)}
+.product-art{
+  background:radial-gradient(circle at 80% 10%,#365a6c,transparent 42%),linear-gradient(145deg,#203541,#111f29);
+  border-color:rgba(142,195,220,.2)
+}
+.product-art:before{background:#58b7e5}
+.product-price{color:#a9ddf5}
+.add-btn,.primary-btn{background:linear-gradient(110deg,#3b9bc8,#15577c);border-color:#8ac8e8;box-shadow:0 8px 22px rgba(39,138,186,.25)}
+.bottom-nav{
+  background:rgba(9,24,34,.93);
+  border-top:1px solid rgba(93,169,205,.24)
+}
+.nav-item.selected{color:#a9ddf5;text-shadow:0 0 16px rgba(80,174,220,.35)}
+.nav-item i{background:#277eaa}
+dialog{background:#12232e;border-color:#41657a}
+.checkout input{background:#1b303d;border-color:#3b5d70}
+.profile-card,.order-card{background:linear-gradient(135deg,#1b303c,#101e29);border-color:#35566a}
+.profile-avatar{background:#15577c;border-color:#9bd5f1}
+.profile-stat{background:#10222e;border-color:#2d4d60}
+.profile-stat b,.order-total{color:#a9ddf5}
+.order-status{background:#294454}
+.status-accepted{color:#a9ddf5;background:#183c52}
+#toast{background:#152c3a;border-color:#41657a}
+@keyframes smokeDrift{
+  0%{transform:translate3d(-3%,0,0) scale(1)}
+  100%{transform:translate3d(4%,18px,0) scale(1.08)}
+}
+@keyframes waterFlow{
+  0%{transform:translate3d(2%,0,0) scaleX(1)}
+  100%{transform:translate3d(-3%,-17px,0) scaleX(1.05)}
+}
+@media(prefers-reduced-motion:reduce){
+  body:before,body:after{animation:none}
+}
