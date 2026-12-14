@@ -249,3 +249,11 @@ body{background:linear-gradient(180deg,#26343d 0%,#142b3a 34%,#071722 100%)}
 #toast{border-color:#8ccde8}
 @keyframes twinkle{from{opacity:.45;transform:translateY(0) rotate(-5deg)}to{opacity:1;transform:translateY(-4px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){.snowfall,.snowfall:before,.snowfall:after,.hero:before{animation:none!important}}
+
+
+/* Typography refresh: Onest interface + elegant Cormorant display */
+:root{--font-ui:'Onest',system-ui,sans-serif;--font-display:'Cormorant Garamond',Georgia,serif}
+body,button,input{font-family:var(--font-ui)}
+.hero h1,.section-head h2,.checkout h2,.cart-empty b,.profile-name{font-family:var(--font-display)}
+.hero h1{font-size:clamp(38px,9vw,48px);line-height:.98;letter-spacing:-.6px}
+.brand-copy b,.product-name,.nav-item{font-family:var(--font-ui)}
