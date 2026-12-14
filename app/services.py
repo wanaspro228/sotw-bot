@@ -2,7 +2,7 @@ import json
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Product, Order, PromoCode
+from app.models import Product, Order, PromoCode, Category
 
 
 DEMO_PRODUCTS = [
@@ -46,6 +46,10 @@ async def init_db(engine):
                 await conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {ddl}"))
 
     async with SessionLocal() as session:
+        for key, name in (("pod", "Поды"), ("ashka", "Одноразки"), ("juice", "Жидкости")):
+            if await session.scalar(select(Category.id).where(Category.key == key)) is None:
+                session.add(Category(key=key, name=name))
+        await session.commit()
         product_id = await session.scalar(
             select(Product.id).limit(1)
         )
