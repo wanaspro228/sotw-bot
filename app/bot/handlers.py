@@ -126,9 +126,13 @@ async def order_status(callback: CallbackQuery):
         new_status = order.status
     if action == "accept":
         customer_message = f"✅ Заказ #{order_id_raw} принят. Ожидайте доставку."
-        next_keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="🚚 Доставлено", callback_data=f"order:delivered:{order_id_raw}")
-        ]])
+        next_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🚚 Доставлено", callback_data=f"order:delivered:{order_id_raw}")],
+            [
+                InlineKeyboardButton(text="✉️ Написать клиенту", callback_data=f"courier:message:{order_id_raw}"),
+                InlineKeyboardButton(text="📅 Перенести", callback_data=f"courier:reschedule:{order_id_raw}"),
+            ],
+        ])
     elif action == "reject":
         customer_message, next_keyboard = f"❌ Заказ #{order_id_raw} отклонён.", None
     else:
