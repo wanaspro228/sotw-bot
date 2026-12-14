@@ -4,16 +4,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     bot_token: str
     admin_group_id: int
-
-    # Дополнительные администраторы через запятую
     admin_ids: str = ""
-
-    # Основной администратор
-    owner_id: int = 1691561590
-
-    webapp_url: str
+    webapp_url: str = "https://example.com/"
     database_url: str = "sqlite+aiosqlite:///./sotw.db"
-
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
@@ -25,14 +18,11 @@ class Settings(BaseSettings):
 
     @property
     def admins(self) -> set[int]:
-        result = {self.owner_id}
-
-        for value in self.admin_ids.split(","):
-            value = value.strip()
-            if value.isdigit():
-                result.add(int(value))
-
-        return result
+        return {
+            int(value.strip())
+            for value in self.admin_ids.split(",")
+            if value.strip().isdigit()
+        }
 
 
 settings = Settings()
