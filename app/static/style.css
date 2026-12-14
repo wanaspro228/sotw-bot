@@ -257,3 +257,13 @@ body,button,input{font-family:var(--font-ui)}
 .hero h1,.section-head h2,.checkout h2,.cart-empty b,.profile-name{font-family:var(--font-display)}
 .hero h1{font-size:clamp(38px,9vw,48px);line-height:.98;letter-spacing:-.6px}
 .brand-copy b,.product-name,.nav-item{font-family:var(--font-ui)}
+
+
+.promo-entry{margin:14px 0;padding:13px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:16px;background:rgba(255,255,255,.035)}
+.promo-entry label{display:block;margin-bottom:8px;font-size:12px;color:var(--muted,#aab4c4)}
+.promo-entry>div{display:flex;gap:8px}
+.promo-entry input{min-width:0;flex:1;padding:12px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.2);color:inherit}
+.promo-entry button{padding:0 14px;border:0;border-radius:11px;background:var(--accent,#79c9e8);color:#07131c;font-weight:700}
+.promo-entry small{display:block;margin-top:7px}
+.promo-success{color:#78dba5}.promo-error{color:#ff9a9a}
+.promo-discount strong{color:#78dba5}
