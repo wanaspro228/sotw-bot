@@ -1,0 +1,10 @@
+meta:
+  environment: python
+  toolchain:
+    name: pip
+    version: "3.11"
+
+run:
+  command: python3 -m app.main
+  containerPort: 8000
+  persistenceMount: /data
