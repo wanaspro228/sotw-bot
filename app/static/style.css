@@ -201,3 +201,51 @@ dialog{background:#122631;border-color:#416579}
 @keyframes cartIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:600px){.hero h1{font-size:46px}.cart-row{padding:15px}.cart-thumb{width:88px;height:90px;flex-basis:88px}}
 @media(prefers-reduced-motion:reduce){.ambient,.hero-orbit,.hero:after{animation:none!important}.product,.cart-row{transition:none;animation:none}}
+
+
+/* Winter edition — cool festive glass, soft snowfall and lively navigation */
+:root{
+ --winter-ice:#c9efff;--winter-blue:#78c9ec;--winter-glow:rgba(132,211,247,.28);
+}
+body{background:linear-gradient(180deg,#26343d 0%,#142b3a 34%,#071722 100%)}
+.snowfall{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;opacity:.72;
+ background-image:
+ radial-gradient(2px 2px at 8% 12%,#fff 98%,transparent),
+ radial-gradient(3px 3px at 22% 38%,#e9f8ff 98%,transparent),
+ radial-gradient(2px 2px at 41% 8%,#fff 98%,transparent),
+ radial-gradient(3px 3px at 59% 27%,#e9f8ff 98%,transparent),
+ radial-gradient(2px 2px at 76% 16%,#fff 98%,transparent),
+ radial-gradient(3px 3px at 91% 43%,#e9f8ff 98%,transparent),
+ radial-gradient(2px 2px at 15% 72%,#fff 98%,transparent),
+ radial-gradient(2px 2px at 68% 81%,#fff 98%,transparent);
+ background-size:260px 310px;background-repeat:repeat;
+ animation:snowFall 17s linear infinite;
+}
+.snowfall:before,.snowfall:after{content:"";position:absolute;inset:-100% 0 0;
+ background-image:radial-gradient(2px 2px at 30px 40px,#ffffffd9 98%,transparent),radial-gradient(3px 3px at 130px 160px,#dff5ffcc 98%,transparent),radial-gradient(1.5px 1.5px at 220px 90px,#fff 98%,transparent);
+ background-size:190px 230px;animation:snowFall 24s linear infinite;opacity:.55}
+.snowfall:after{background-size:310px 360px;animation-duration:31s;animation-direction:reverse;opacity:.35;filter:blur(.5px)}
+@keyframes snowFall{from{transform:translate3d(0,-12%,0)}to{transform:translate3d(24px,45%,0)}}
+.topbar{background:rgba(12,29,40,.76);box-shadow:0 8px 30px #020b1233}
+.brand-mark{border-radius:16px;background:linear-gradient(145deg,#f1fbff,#8fc8e3 58%,#316b88);box-shadow:0 0 0 4px #d9f5ff0b,0 8px 26px #68bce455}
+.hero{background:radial-gradient(ellipse at 86% 12%,#e8f8ff77,transparent 34%),radial-gradient(ellipse at 5% 115%,#42a9d477,transparent 52%),linear-gradient(132deg,#405762,#17384a 74%);border-color:#d6f3ff55;box-shadow:0 20px 55px #020c1455,inset 0 1px #ffffff22}
+.hero:before{content:"✦  ✧  ❄";position:absolute;right:24px;top:24px;color:#e5f8ff99;font-size:23px;letter-spacing:13px;animation:twinkle 3s ease-in-out infinite alternate}
+.hero h1 em{color:#d5f3ff;text-shadow:0 0 25px #9bdfff66}
+.category,.icon-btn{box-shadow:inset 0 1px #ffffff0c,0 5px 18px #0002}
+.category.active{background:linear-gradient(120deg,#75c9e9,#226d91);box-shadow:0 8px 24px #48a9d955,inset 0 1px #fff8}
+.product-art{box-shadow:inset 0 1px #ffffff12,0 15px 35px #020c1440}
+.favorite{width:38px;height:38px;background:#0b2534a8;border:1px solid #d5f3ff45;color:#d9f4ff;transition:transform .2s,color .2s,background .2s}
+.favorite.on{color:#ffb8cb;background:#47283cbb;transform:scale(1.08)}
+.bottom-nav{padding:10px 5px max(13px,env(safe-area-inset-bottom));background:rgba(7,24,35,.91);border-top:1px solid #b7e9ff38;box-shadow:0 -12px 35px #020c1444}
+.nav-item{min-width:58px;color:#8daab8;gap:4px;transition:color .2s,transform .2s}
+.nav-item .nav-icon{width:29px;height:29px;display:grid;place-items:center;border-radius:11px;transition:background .2s,transform .2s,box-shadow .2s}
+.nav-item .nav-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-item.selected{color:#d4f2ff;text-shadow:none}
+.nav-item.selected .nav-icon{background:linear-gradient(145deg,#3989aa66,#a9e7ff22);box-shadow:0 0 18px #69c5ed44;transform:translateY(-3px)}
+.nav-item:active .nav-icon{transform:scale(.9)}
+.nav-item i{background:linear-gradient(135deg,#7ed5f4,#27789d);box-shadow:0 2px 10px #55b8e877}
+.cart-empty-icon{background:linear-gradient(145deg,#396b82,#163b50);box-shadow:0 0 28px #69c9ed33}
+.primary-btn{background:linear-gradient(110deg,#63bde2,#1c668b);box-shadow:0 10px 28px #2484b255,inset 0 1px #ffffff55}
+#toast{border-color:#8ccde8}
+@keyframes twinkle{from{opacity:.45;transform:translateY(0) rotate(-5deg)}to{opacity:1;transform:translateY(-4px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.snowfall,.snowfall:before,.snowfall:after,.hero:before{animation:none!important}}
