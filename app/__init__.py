@@ -1,0 +1,1 @@
+"""SOTW application package."""
