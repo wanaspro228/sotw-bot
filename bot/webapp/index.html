@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SOTW Store</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --card-bg: #1c1c1e;
+            --accent: #ff3b30;
+            --text: #ffffff;
+            --text-secondary: #8e8e93;
+        }
+        body {
+            margin: 0; padding: 0;
+            background: var(--bg); color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .header {
+            padding: 16px; position: sticky; top: 0;
+            background: rgba(15,15,15,0.95); backdrop-filter: blur(10px);
+            z-index: 100; border-bottom: 1px solid #2c2c2e;
+        }
+        .search {
+            width: 100%; padding: 10px 14px; border-radius: 12px;
+            border: none; background: #2c2c2e; color: white;
+            font-size: 16px; outline: none; box-sizing: border-box;
+        }
+        .tabs { display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; }
+        .tab {
+            padding: 8px 16px; border-radius: 20px; background: #2c2c2e;
+            color: var(--text-secondary); font-size: 14px; white-space: nowrap;
+            cursor: pointer; transition: 0.2s;
+        }
+        .tab.active { background: var(--accent); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; padding-bottom: 80px; }
+        .card {
+            background: var(--card-bg); border-radius: 16px; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+        .card-img {
+            height: 140px; background: #2c2c2e; display: flex;
+            align-items: center; justify-content: center; color: #555;
+        }
+        .card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; }
+        .card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+        .card-desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; flex: 1; }
+        .card-footer { display: flex; justify-content: space-between; align-items: center; }
+        .price { font-weight: 700; font-size: 16px; }
+        .add-btn {
+            background: var(--accent); color: white; border: none;
+            width: 32px; height: 32px; border-radius: 50%;
+            font-size: 20px; cursor: pointer; display: flex;
+            align-items: center; justify-content: center;
+        }
+
+        /* Checkout Modal */
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: var(--bg); z-index: 200; padding: 20px;
+            overflow-y: auto;
+        }
+        .modal.open { display: block; }
+        .input-group { margin-bottom: 16px; }
+        .input-group label { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 6px; }
+        .input-field {
+            width: 100%; padding: 12px; border-radius: 12px;
+            background: #2c2c2e; border: none; color: white;
+            font-size: 16px; box-sizing: border-box;
+        }
+        .main-btn {
+            width: 100%; padding: 16px; border-radius: 14px;
+            background: var(--accent); color: white; border: none;
+            font-size: 17px; font-weight: 600; margin-top: 20px;
+        }
+        .back-btn { background: transparent; color: var(--accent); margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <input type="text" class="search" placeholder="Поиск товаров..." id="searchInput">
+        </div>
+        <div class="tabs" id="tabs">
+            <div class="tab active" data-cat="all">Все</div>
+            <div class="tab" data-cat="pod">POD</div>
+            <div class="tab" data-cat="juice">Жидкости</div>
+            <div class="tab" data-cat="ashka">Ашки</div>
+        </div>
+        <div class="grid" id="productGrid"></div>
+    </div>
+
+    <!-- Checkout Screen -->
+    <div class="modal" id="checkoutModal">
+        <h2 style="margin-top:0">Оформление заказа</h2>
+        <div id="cartSummary" style="margin-bottom:20px; color:var(--text-secondary)"></div>
+        
+        <div class="input-group">
+            <label>Адрес доставки</label>
+            <input type="text" class="input-field" id="addr" placeholder="Улица, дом, квартира">
+        </div>
+        <div class="input-group">
+            <label>Контакт (Телефон/Ник)</label>
+            <input type="text" class="input-field" id="contact" placeholder="+7... или @username">
+        </div>
+        <div class="input-group">
+            <label>Желаемое время</label>
+            <input type="text" class="input-field" id="time" placeholder="Сегодня после 18:00">
+        </div>
+
+        <button class="main-btn" onclick="submitOrder()">Заказать (Наличные)</button>
+        <button class="main-btn back-btn" onclick="closeCheckout()">Вернуться</button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
