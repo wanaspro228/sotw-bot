@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_telegram_user
 from app.db import get_session
-from app.models import Product, Order
+from app.models import Product, Order, PromoCode
 from app.config import settings
 from app.services import create_order
 from app.schemas import OrderPayload, ProductOut
@@ -42,6 +42,17 @@ async def get_products(
         stmt = stmt.where(Product.name.ilike(f"%{q.strip()}%"))
     result = await session.scalars(stmt)
     return result.all()
+
+
+@app.post("/api/promo/validate")
+async def validate_promo(payload: dict, user: dict = Depends(require_telegram_user), session: AsyncSession = Depends(get_session)):
+    code = str(payload.get("code", "")).strip().upper()
+    if not code or len(code) > 32:
+        raise HTTPException(status_code=400, detail="Введите промокод")
+    promo = await session.scalar(select(PromoCode).where(PromoCode.code == code, PromoCode.active.is_(True)))
+    if promo is None or (promo.max_uses is not None and promo.uses >= promo.max_uses):
+        raise HTTPException(status_code=400, detail="Промокод недействителен или лимит использований исчерпан")
+    return {"code": promo.code, "discount_percent": promo.discount_percent}
 
 
 @app.post("/api/orders")
