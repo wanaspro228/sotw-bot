@@ -1,5 +1,36 @@
+from pydantic import BaseModel, Field, ConfigDict, field_validator
+
+
+class ProductOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    price: int
+    category: str
+    description: str
+    image_url: str | None = None
+
+
 class OrderItem(BaseModel):
-    product_id: int
-    name: str = Field(min_length=1, max_length=160)
-    price: int = Field(ge=0)
+    product_id: int = Field(gt=0)
     quantity: int = Field(ge=1, le=50)
+
+
+class OrderPayload(BaseModel):
+    customer_name: str = Field(min_length=2, max_length=160)
+    address: str = Field(min_length=4, max_length=500)
+    contact: str = Field(min_length=3, max_length=160)
+    delivery_time: str = Field(min_length=2, max_length=160)
+
+    items: list[OrderItem] = Field(min_length=1, max_length=50)
+
+    @field_validator("items")
+    @classmethod
+    def no_duplicate_products(cls, items):
+        ids = [item.product_id for item in items]
+
+        if len(ids) != len(set(ids)):
+            raise ValueError("Повторяющиеся товары в заказе запрещены")
+
+        return items
