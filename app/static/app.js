@@ -228,7 +228,14 @@
       state.submitting = true;
       const button = formEl.querySelector('button[type="submit"]');
       if (button) { button.disabled = true; button.textContent = "Отправка..."; }
+      // Telegram closes the Mini App after sendData. Clear the submitted cart
+      // immediately so reopening the shop starts with an empty cart.
       tg.sendData(JSON.stringify(payload));
+      state.cart.clear();
+      persist();
+      updateCartBadge();
+      formEl.reset();
+      $("checkoutDialog")?.close();
     } catch (error) {
       console.error("sendData failed", error);
       state.submitting = false;
