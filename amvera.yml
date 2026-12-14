@@ -2,6 +2,10 @@ meta:
   environment: python
   toolchain:
     name: pip
+
+build:
+  pythonVersion: "3.11"
+
 run:
   persistenceMount: /data
   containerPort: 8000
