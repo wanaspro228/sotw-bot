@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#101010">
+  <title>Smoke on the Water</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">SOTW</div>
+    <div class="brand-copy"><b>Smoke on the Water</b><small>КАТАЛОГ</small></div>
+    <button class="icon-btn" id="searchToggle" aria-label="Поиск">⌕</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">SMOKE ON THE WATER</span>
+      <h1>Твой выбор.<br><em>Твой стиль.</em></h1>
+      <p>Каталог магазина</p>
+    </section>
+
+    <section class="search-wrap hidden" id="searchWrap">
+      <input id="searchInput" type="search" placeholder="Поиск товаров...">
+    </section>
+
+    <nav class="categories" aria-label="Категории">
+      <button class="category active" data-category="all">Все</button>
+      <button class="category" data-category="pod">POD</button>
+      <button class="category" data-category="juice">Жидкости</button>
+      <button class="category" data-category="ashka">Ашки</button>
+    </nav>
+
+    <div class="section-head"><h2>Каталог</h2><span id="productCount"></span></div>
+    <section class="product-grid" id="products" aria-live="polite">
+      <div class="loading">Загружаем каталог...</div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item selected" data-tab="home"><span>⌂</span>Главная</button>
+    <button class="nav-item" data-tab="favorites"><span>♡</span>Избранное</button>
+    <button class="nav-item" data-tab="cart"><span>▣</span>Корзина <i id="cartBadge">0</i></button>
+    <button class="nav-item" data-tab="profile"><span>◉</span>Профиль</button>
+  </nav>
+
+  <dialog id="checkoutDialog">
+    <form id="checkoutForm" class="checkout">
+      <button type="button" class="close" id="closeDialog">×</button>
+      <p class="eyebrow">ОФОРМЛЕНИЕ</p>
+      <h2>Детали заказа</h2>
+      <label>Имя<input name="customer_name" required minlength="2" maxlength="160" placeholder="Как к вам обращаться"></label>
+      <label>Адрес доставки<input name="address" required minlength="4" maxlength="500" placeholder="Адрес"></label>
+      <label>Контакт<input name="contact" required minlength="3" maxlength="160" placeholder="Телефон или Telegram"></label>
+      <label>Время доставки<input name="delivery_time" required minlength="2" maxlength="160" placeholder="Например, после 18:00"></label>
+      <p class="checkout-total" id="checkoutTotal"></p>
+      <button class="primary-btn" type="submit">Отправить заказ</button>
+      <p class="fineprint">Отправляя заказ, вы подтверждаете корректность указанных данных. Продажа возрастных товаров допускается только при соблюдении применимого законодательства и проверке возраста.</p>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
