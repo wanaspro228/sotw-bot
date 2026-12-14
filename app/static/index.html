@@ -16,26 +16,39 @@
   </header>
 
   <main>
-    <section class="hero">
-      <span class="eyebrow">SMOKE ON THE WATER</span>
-      <h1>Твой выбор.<br><em>Твой стиль.</em></h1>
-      <p>Каталог магазина</p>
+    <section id="homeView">
+      <section class="hero">
+        <span class="eyebrow">SMOKE ON THE WATER</span>
+        <h1>Твой выбор.<br><em>Твой стиль.</em></h1>
+        <p>Каталог магазина</p>
+      </section>
+      <section class="search-wrap hidden" id="searchWrap">
+        <input id="searchInput" type="search" placeholder="Поиск товаров...">
+      </section>
+      <nav class="categories" aria-label="Категории">
+        <button class="category active" data-category="all">Все</button>
+        <button class="category" data-category="pod">POD</button>
+        <button class="category" data-category="juice">Жидкости</button>
+        <button class="category" data-category="ashka">Ашки</button>
+      </nav>
+      <div class="section-head"><h2>Каталог</h2><span id="productCount"></span></div>
+      <section class="product-grid" id="products" aria-live="polite">
+        <div class="loading">Загружаем каталог...</div>
+      </section>
     </section>
 
-    <section class="search-wrap hidden" id="searchWrap">
-      <input id="searchInput" type="search" placeholder="Поиск товаров...">
+    <section id="profileView" class="page-view hidden">
+      <div class="section-head"><h2>Профиль</h2></div>
+      <div id="profileCard" class="profile-card">
+        <div class="loading">Загружаем профиль Telegram...</div>
+      </div>
+      <div class="profile-stat"><span>Всего заказов</span><b id="profileOrderCount">—</b></div>
+      <button class="primary-btn profile-orders-btn" data-open-orders type="button">Мои заказы</button>
     </section>
 
-    <nav class="categories" aria-label="Категории">
-      <button class="category active" data-category="all">Все</button>
-      <button class="category" data-category="pod">POD</button>
-      <button class="category" data-category="juice">Жидкости</button>
-      <button class="category" data-category="ashka">Ашки</button>
-    </nav>
-
-    <div class="section-head"><h2>Каталог</h2><span id="productCount"></span></div>
-    <section class="product-grid" id="products" aria-live="polite">
-      <div class="loading">Загружаем каталог...</div>
+    <section id="ordersView" class="page-view hidden">
+      <div class="section-head"><h2>Мои заказы</h2><button class="text-btn" id="refreshOrders" type="button">Обновить</button></div>
+      <div id="ordersList"><div class="loading">Загружаем заказы...</div></div>
     </section>
   </main>
 
@@ -43,6 +56,7 @@
     <button class="nav-item selected" data-tab="home"><span>⌂</span>Главная</button>
     <button class="nav-item" data-tab="favorites"><span>♡</span>Избранное</button>
     <button class="nav-item" data-tab="cart"><span>▣</span>Корзина <i id="cartBadge">0</i></button>
+    <button class="nav-item" data-tab="orders"><span>▤</span>Заказы</button>
     <button class="nav-item" data-tab="profile"><span>◉</span>Профиль</button>
   </nav>
 
