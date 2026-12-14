@@ -233,7 +233,8 @@
       tg.sendData(JSON.stringify(payload));
       state.cart.clear();
       persist();
-      updateCartBadge();
+      if ($("cartBadge")) $("cartBadge").textContent = "0";
+      renderProducts();
       formEl.reset();
       $("checkoutDialog")?.close();
     } catch (error) {
