@@ -1,6 +1,19 @@
+# Secrets and local environment
 .env
+.env.*
+!.env.example
+
+# Python
 .venv/
+venv/
 __pycache__/
 *.py[cod]
-sotw.db
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local databases and generated files
+*.db
+*.sqlite
+*.sqlite3
 .DS_Store
