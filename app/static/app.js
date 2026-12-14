@@ -64,12 +64,6 @@
       `${p.name} ${p.description || ""}`.toLowerCase().includes(state.query.toLowerCase())
     );
   }
-  function updateMainButton() {
-    if (!tg?.MainButton) return;
-    if (count() && state.tab === "home") {
-      tg.MainButton.setText(`Оформить · ${money(total())}`); tg.MainButton.show();
-    } else tg.MainButton.hide();
-  }
   function renderProducts() {
     const root = $("products"); if (!root) return;
     const products = visibleProducts();
@@ -84,7 +78,6 @@
         <div class="product-desc">${esc(p.description || "")}</div></div></article>`;
     }).join("") : '<div class="empty">Ничего не найдено</div>';
     if ($("cartBadge")) $("cartBadge").textContent = count();
-    updateMainButton();
   }
   async function loadProducts() {
     try {
@@ -170,8 +163,9 @@
     $("searchToggle")?.classList.toggle("hidden", !["home", "favorites"].includes(tab));
     if (tab === "profile") loadProfile();
     if (tab === "orders") loadOrders();
-    renderProducts(); updateMainButton();
+    renderProducts();
   }
+  tg?.MainButton?.hide();
   function openCheckout() {
     if (!count()) return toast("Корзина пуста");
     const dialog = $("checkoutDialog");
@@ -179,7 +173,6 @@
     if ($("checkoutTotal")) $("checkoutTotal").textContent = `Итого: ${money(total())}`;
     if (!dialog.open) dialog.showModal();
   }
-  tg?.MainButton?.onClick(openCheckout);
   $("products")?.addEventListener("click", event => {
     const add = event.target.closest("[data-add]"), fav = event.target.closest("[data-fav]");
     if (add) {
