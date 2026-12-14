@@ -14,10 +14,10 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Product, Order, PromoCode
+from app.models import Product, Order, PromoCode, Category
 from app.schemas import OrderPayload
 from app.services import create_order
-from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin
+from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -479,3 +479,212 @@ async def admin_reply(message: Message):
     except Exception:
         logger.exception("Failed to send support reply to %s", user_id)
         await message.reply("Не удалось отправить сообщение клиенту.")
+
+
+# Dynamic category administration
+def admin_menu() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="➕ Добавить товар", callback_data="cats:add_product")],
+        [InlineKeyboardButton(text="📦 Товары по категориям", callback_data="cats:products")],
+        [InlineKeyboardButton(text="🗂 Управление категориями", callback_data="cats:manage")],
+        [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
+    ])
+
+def _category_keyboard(categories, prefix):
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=c.name, callback_data=prefix + str(c.id))]
+        for c in categories
+    ])
+
+@router.callback_query(F.data == "cats:manage")
+async def categories_manage(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    async with SessionLocal() as session:
+        categories = (await session.scalars(select(Category).order_by(Category.id))).all()
+        counts = {}
+        for category in categories:
+            counts[category.id] = await session.scalar(select(__import__("sqlalchemy").func.count(Product.id)).where(Product.category == category.key))
+    rows = [[InlineKeyboardButton(text=f"🗑 {c.name} · товаров: {counts[c.id]}", callback_data=f"cats:remove:{c.id}")] for c in categories]
+    rows.append([InlineKeyboardButton(text="➕ Добавить категорию", callback_data="cats:add")])
+    rows.append([InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")])
+    await callback.message.edit_text("🗂 Категории каталога. Нажмите на категорию для удаления. Категорию с товарами удалить нельзя — сначала переместите товары.", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await callback.answer()
+
+@router.callback_query(F.data == "cats:add")
+async def category_add_start(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    await state.set_state(CategoryAdmin.name); await callback.answer()
+    await callback.message.answer("Введите название новой категории:")
+
+def _make_category_key(name: str) -> str:
+    table = str.maketrans({"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"h","ц":"ts","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"})
+    return re.sub(r"[^a-z0-9]+", "-", name.lower().translate(table)).strip("-")[:36] or "category"
+
+@router.message(CategoryAdmin.name, F.text)
+async def category_add_save(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear(); return
+    name = message.text.strip()
+    if not 2 <= len(name) <= 80:
+        await message.answer("Название должно содержать от 2 до 80 символов."); return
+    key = _make_category_key(name)
+    async with SessionLocal() as session:
+        if await session.scalar(select(Category.id).where(Category.name.ilike(name))):
+            await message.answer("Такая категория уже существует."); return
+        base, suffix = key, 2
+        while await session.scalar(select(Category.id).where(Category.key == key)):
+            key = f"{base[:32]}-{suffix}"; suffix += 1
+        session.add(Category(key=key, name=name)); await session.commit()
+    await state.clear()
+    await message.answer(f"✅ Категория «{name}» добавлена.", reply_markup=admin_menu())
+
+@router.callback_query(F.data.startswith("cats:remove:"))
+async def category_remove(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw = callback.data.rsplit(":", 1)[-1]
+    if not raw.isdigit(): await callback.answer("Некорректный ID", show_alert=True); return
+    async with SessionLocal() as session:
+        category = await session.get(Category, int(raw))
+        if category is None: await callback.answer("Категория не найдена", show_alert=True); return
+        count = await session.scalar(select(__import__("sqlalchemy").func.count(Product.id)).where(Product.category == category.key))
+        if count:
+            await callback.answer(f"Сначала переместите или удалите товары ({count}).", show_alert=True); return
+        await session.delete(category); await session.commit()
+    await callback.answer("Категория удалена")
+    await categories_manage(callback)
+
+@router.callback_query(F.data == "cats:products")
+async def category_product_groups(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    async with SessionLocal() as session:
+        categories = (await session.scalars(select(Category).order_by(Category.id))).all()
+        rows = []
+        for category in categories:
+            count = await session.scalar(select(__import__("sqlalchemy").func.count(Product.id)).where(Product.category == category.key))
+            rows.append([InlineKeyboardButton(text=f"📁 {category.name} ({count})", callback_data=f"cats:group:{category.id}")])
+    rows.append([InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")])
+    await callback.message.edit_text("📦 Выберите категорию товаров:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("cats:group:"))
+async def category_group_products(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw = callback.data.rsplit(":", 1)[-1]
+    if not raw.isdigit(): await callback.answer("Некорректный ID", show_alert=True); return
+    async with SessionLocal() as session:
+        category = await session.get(Category, int(raw))
+        if category is None: await callback.answer("Категория не найдена", show_alert=True); return
+        products = (await session.scalars(select(Product).where(Product.category == category.key).order_by(Product.id.desc()))).all()
+    rows = [[InlineKeyboardButton(text=f"✏️ #{p.id} {p.name[:30]} · {p.price} ₽", callback_data=f"cats:product:{p.id}")] for p in products]
+    rows.append([InlineKeyboardButton(text="⬅️ К категориям", callback_data="cats:products")])
+    await callback.message.edit_text(f"📁 {category.name}\nВыберите товар для управления:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("cats:product:"))
+async def category_product_detail(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw = callback.data.rsplit(":", 1)[-1]
+    if not raw.isdigit(): await callback.answer("Некорректный ID", show_alert=True); return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(raw))
+        if product is None: await callback.answer("Товар не найден", show_alert=True); return
+        category = await session.scalar(select(Category).where(Category.key == product.category))
+        cat_name = category.name if category else product.category
+    rows = [
+        [InlineKeyboardButton(text="↔️ Переместить в категорию", callback_data=f"cats:move:{raw}")],
+        [InlineKeyboardButton(text="🗑 Удалить товар", callback_data=f"admin:delete:{raw}")],
+        [InlineKeyboardButton(text="⬅️ К списку товаров", callback_data="cats:products")],
+    ]
+    await callback.message.edit_text(f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {cat_name}", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("cats:move:"))
+async def category_move_start(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    product_id = callback.data.rsplit(":", 1)[-1]
+    if not product_id.isdigit(): await callback.answer("Некорректный ID", show_alert=True); return
+    async with SessionLocal() as session:
+        categories = (await session.scalars(select(Category).order_by(Category.id))).all()
+    rows = [[InlineKeyboardButton(text=c.name, callback_data=f"cats:set:{product_id}:{c.id}")] for c in categories]
+    rows.append([InlineKeyboardButton(text="Отмена", callback_data=f"cats:product:{product_id}")])
+    await callback.message.edit_text("Выберите новую категорию:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await callback.answer()
+
+@router.callback_query(F.data.startswith("cats:set:"))
+async def category_move_save(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    parts = callback.data.split(":")
+    if len(parts) != 4 or not parts[2].isdigit() or not parts[3].isdigit():
+        await callback.answer("Некорректное действие", show_alert=True); return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(parts[2])); category = await session.get(Category, int(parts[3]))
+        if product is None or category is None: await callback.answer("Товар или категория не найдены", show_alert=True); return
+        product.category = category.key; await session.commit()
+        product_name = product.name
+    await callback.answer("Категория товара изменена")
+    await callback.message.edit_text(f"✅ {product_name} перемещён в «{category.name}».", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ К товарам", callback_data="cats:group:" + str(category.id))]]))
+
+@router.callback_query(F.data == "cats:add_product")
+async def category_product_add_start(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    await state.set_state(CategoryProductAdd.name); await callback.answer()
+    await callback.message.answer("Введите название нового товара:")
+
+@router.message(CategoryProductAdd.name, F.text)
+async def category_product_add_name(message: Message, state: FSMContext):
+    name = message.text.strip()
+    if not 2 <= len(name) <= 160: await message.answer("Название должно содержать от 2 до 160 символов."); return
+    await state.update_data(name=name); await state.set_state(CategoryProductAdd.price)
+    await message.answer("Введите цену целым числом в рублях:")
+
+@router.message(CategoryProductAdd.price, F.text)
+async def category_product_add_price(message: Message, state: FSMContext):
+    raw = message.text.strip()
+    if not raw.isdigit() or not 1 <= int(raw) <= 10000000: await message.answer("Введите цену от 1 до 10000000."); return
+    await state.update_data(price=int(raw))
+    async with SessionLocal() as session:
+        categories = (await session.scalars(select(Category).order_by(Category.id))).all()
+    if not categories:
+        await state.clear(); await message.answer("Сначала создайте категорию.", reply_markup=admin_menu()); return
+    await state.set_state(CategoryProductAdd.description)
+    await message.answer("Выберите категорию:", reply_markup=_category_keyboard(categories, "cats:add_choose:"))
+
+@router.callback_query(F.data.startswith("cats:add_choose:"))
+async def category_product_add_choose(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw = callback.data.rsplit(":", 1)[-1]
+    if not raw.isdigit(): await callback.answer("Некорректная категория", show_alert=True); return
+    async with SessionLocal() as session: category = await session.get(Category, int(raw))
+    if category is None: await callback.answer("Категория не найдена", show_alert=True); return
+    await state.update_data(category=category.key); await callback.answer(f"Выбрано: {category.name}")
+    await callback.message.answer("Введите описание товара (или -):")
+
+@router.message(CategoryProductAdd.description, F.text)
+async def category_product_add_description(message: Message, state: FSMContext):
+    data = await state.get_data()
+    if not data.get("category"):
+        await message.answer("Сначала выберите категорию кнопкой выше."); return
+    description = "" if message.text.strip() == "-" else message.text.strip()[:2000]
+    await state.update_data(description=description); await state.set_state(CategoryProductAdd.image_url)
+    await message.answer("Отправьте прямую HTTPS-ссылку на изображение или - без картинки:")
+
+@router.message(CategoryProductAdd.image_url, F.text)
+async def category_product_add_image(message: Message, state: FSMContext):
+    value = message.text.strip(); image_url = None if value == "-" else value
+    if image_url:
+        parsed = urlparse(image_url)
+        if parsed.scheme != "https" or not parsed.netloc: await message.answer("Нужна прямая HTTPS-ссылка или -."); return
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_url=image_url)); await session.commit()
+    await state.clear(); await message.answer("✅ Товар добавлен в выбранную категорию.", reply_markup=admin_menu())
