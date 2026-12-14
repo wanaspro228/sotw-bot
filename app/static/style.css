@@ -287,3 +287,8 @@ body,button,input{font-family:var(--font-ui)}
   text-align:center;
   box-shadow:0 12px 35px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.06);
 }
+
+.order-reschedule{display:flex;gap:8px;align-items:center;margin:12px 0}
+.order-reschedule input{min-width:0;flex:1;padding:9px;border-radius:10px;border:1px solid #416579;background:#102633;color:#eef8fc;color-scheme:dark}
+.order-reschedule button{padding:10px 12px;border:1px solid #75c9e8;border-radius:10px;background:#1d6687;color:#effaff;font-weight:700;font-size:11px}
+.order-reschedule button:disabled{opacity:.55}
