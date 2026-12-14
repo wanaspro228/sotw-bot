@@ -86,7 +86,7 @@ async def webapp_order(message: Message):
         text = (
             f"🛒 Заказ #{order.id}\nКлиент: {order.customer_name}\n"
             f"Telegram ID: {order.telegram_user_id}\nКонтакт: {order.contact}\n"
-            f"Адрес: {order.address}\nВремя: {order.delivery_time}\n\n"
+            f"Адрес: {order.address}\nЖелаемая дата: {order.delivery_time}\n\n"
             f"{lines}\n\nИтого: {order.total} ₽\nСтатус: ожидает подтверждения"
         )
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[
