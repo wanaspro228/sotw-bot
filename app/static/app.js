@@ -144,7 +144,7 @@
       const date=o.created_at?new Date(o.created_at).toLocaleString("ru-RU"):"";
       const items=(o.items||[]).map(i=>`• ${esc(i.name)} × ${Number(i.quantity)||0} — ${money((Number(i.price)||0)*(Number(i.quantity)||0))}`).join("<br>");
       return `<article class="order-card"><div class="order-top"><div><div class="order-number">Заказ #${o.id}</div><div class="order-date">${esc(date)}</div></div><span class="order-status status-${cls}">${label}</span></div>
-        <div class="order-items">${items}</div><div class="order-total">Итого: ${money(o.total)}</div></article>`;
+        <div class="order-items">${items}</div><div class="order-date">🚚 Доставка: ${esc(o.delivery_date||"—")} · ${esc(o.delivery_window||"время уточняется")}</div>${o.reschedule_requested_date?'<div class="promo-error">Запрошен перенос на '+esc(o.reschedule_requested_date)+'</div>':''}${["pending","accepted"].includes(o.status)?'<div class="order-reschedule"><input type="date" data-reschedule-date="'+o.id+'" min="'+new Date().toISOString().slice(0,10)+'"><button type="button" data-reschedule="'+o.id+'">Запросить перенос</button></div>':''}<div class="order-total">Итого: ${money(o.total)}</div></article>`;
     }).join("");
   }
   async function loadOrders() {
@@ -194,6 +194,23 @@
   $("searchInput")?.addEventListener("input",e=>{state.query=e.target.value||"";renderProducts();});
   document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.tab)));
   document.querySelectorAll("[data-open-orders]").forEach(btn=>btn.addEventListener("click",()=>setTab("orders")));
+  $("ordersList")?.addEventListener("click",async e=>{
+    const button=e.target.closest("[data-reschedule]");
+    if(!button)return;
+    const id=button.dataset.reschedule;
+    const input=$("ordersList").querySelector('[data-reschedule-date="'+id+'"]');
+    const date=input?.value;
+    if(!date)return toast("Выберите новую дату");
+    button.disabled=true;
+    try{
+      const response=await fetch("/api/orders/"+encodeURIComponent(id)+"/reschedule",{method:"POST",headers:authHeaders(true),body:JSON.stringify({date})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.detail||"Не удалось отправить запрос");
+      toast("Запрос на перенос отправлен администраторам");
+      await loadOrders();
+    }catch(error){toast(error.message||"Ошибка переноса");}
+    finally{button.disabled=false;}
+  });
   $("refreshOrders")?.addEventListener("click",loadOrders);
   $("openCheckout")?.addEventListener("click",openCheckout);
   $("applyPromo")?.addEventListener("click",async()=>{
