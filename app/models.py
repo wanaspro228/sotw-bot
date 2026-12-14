@@ -29,6 +29,7 @@ class Order(Base):
     subtotal: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     discount_amount: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     promo_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reschedule_requested_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 

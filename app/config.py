@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     start_image_url: str = ""
+    delivery_timezone: str = "Europe/Helsinki"
+    delivery_schedule_hour: int = 9
 
     model_config = SettingsConfigDict(
         env_file=".env",

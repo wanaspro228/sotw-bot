@@ -31,3 +31,11 @@ class CategoryProductAdd(StatesGroup):
     price = State()
     description = State()
     image_url = State()
+
+
+class CourierMessage(StatesGroup):
+    waiting_text = State()
+
+
+class CourierReschedule(StatesGroup):
+    waiting_date = State()

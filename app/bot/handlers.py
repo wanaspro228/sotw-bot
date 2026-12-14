@@ -17,7 +17,7 @@ from app.db import SessionLocal
 from app.models import Product, Order, PromoCode, Category
 from app.schemas import OrderPayload
 from app.services import create_order
-from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd
+from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -126,9 +126,13 @@ async def order_status(callback: CallbackQuery):
         new_status = order.status
     if action == "accept":
         customer_message = f"✅ Заказ #{order_id_raw} принят. Ожидайте доставку."
-        next_keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="🚚 Доставлено", callback_data=f"order:delivered:{order_id_raw}")
-        ]])
+        next_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🚚 Доставлено", callback_data=f"order:delivered:{order_id_raw}")],
+            [
+                InlineKeyboardButton(text="✉️ Написать клиенту", callback_data=f"courier:message:{order_id_raw}"),
+                InlineKeyboardButton(text="📅 Перенести", callback_data=f"courier:reschedule:{order_id_raw}"),
+            ],
+        ])
     elif action == "reject":
         customer_message, next_keyboard = f"❌ Заказ #{order_id_raw} отклонён.", None
     else:
@@ -142,6 +146,135 @@ async def order_status(callback: CallbackQuery):
     await callback.answer("Заказ закрыт" if new_status == "closed" else "Статус обновлён")
 
 
+
+
+
+# --- Courier tools and delivery rescheduling ---
+def _delivery_window(day_text: str) -> str:
+    from datetime import date
+    try:
+        day = date.fromisoformat(day_text)
+    except (TypeError, ValueError):
+        return "время согласуется отдельно"
+    return "14:00–16:00" if day.weekday() >= 5 else "16:00–18:00"
+
+
+@router.callback_query(F.data.startswith("courier:message:"))
+async def courier_message_start(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    order_id = callback.data.rsplit(":", 1)[-1]
+    if not order_id.isdigit():
+        await callback.answer("Некорректный заказ", show_alert=True)
+        return
+    await state.set_state(CourierMessage.waiting_text)
+    await state.update_data(courier_order_id=int(order_id))
+    await callback.answer()
+    await callback.message.answer(f"✉️ Напишите сообщение клиенту по заказу #{order_id}. Оно уйдёт в личные сообщения с подписью «Сообщение от курьера».")
+
+
+@router.message(CourierMessage.waiting_text, F.text)
+async def courier_message_send(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        order = await session.get(Order, data.get("courier_order_id"))
+        user_id = order.telegram_user_id if order else None
+    if not user_id:
+        await state.clear()
+        await message.answer("Заказ не найден.")
+        return
+    try:
+        await message.bot.send_message(user_id, f"🚚 Сообщение от курьера по заказу #{data['courier_order_id']}:\n\n{message.text}")
+        await message.answer("✅ Сообщение от курьера отправлено клиенту.")
+    except Exception:
+        logger.exception("Courier message failed for order %s", data["courier_order_id"])
+        await message.answer("Не удалось отправить сообщение. Проверьте, что клиент запускал бота.")
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("courier:reschedule:"))
+async def courier_reschedule_start(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    order_id = callback.data.rsplit(":", 1)[-1]
+    if not order_id.isdigit():
+        await callback.answer("Некорректный заказ", show_alert=True)
+        return
+    await state.set_state(CourierReschedule.waiting_date)
+    await state.update_data(courier_order_id=int(order_id))
+    await callback.answer()
+    await callback.message.answer(f"📅 Отправьте новую дату доставки для заказа #{order_id} в формате ГГГГ-ММ-ДД.")
+
+
+@router.message(CourierReschedule.waiting_date, F.text)
+async def courier_reschedule_save(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    from datetime import date
+    raw = message.text.strip()
+    try:
+        selected = date.fromisoformat(raw)
+        if selected < date.today():
+            raise ValueError
+    except ValueError:
+        await message.answer("Введите сегодняшнюю или будущую дату в формате ГГГГ-ММ-ДД.")
+        return
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        order = await session.get(Order, data.get("courier_order_id"))
+        if order is None or order.status not in {"pending", "accepted"}:
+            await state.clear()
+            await message.answer("Заказ не найден или уже закрыт.")
+            return
+        order.delivery_time = raw
+        order.reschedule_requested_date = None
+        user_id = order.telegram_user_id
+        order_id = order.id
+        await session.commit()
+    await message.bot.send_message(user_id, f"📅 Курьер перенёс доставку заказа #{order_id} на {raw}. Ориентировочное время: {_delivery_window(raw)}.")
+    await message.answer(f"✅ Доставка заказа #{order_id} перенесена на {raw} ({_delivery_window(raw)}).")
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("reschedule:"))
+async def customer_reschedule_decision(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    try:
+        _, action, raw_id = callback.data.split(":", 2)
+        order_id = int(raw_id)
+    except (ValueError, TypeError):
+        await callback.answer("Некорректный запрос", show_alert=True)
+        return
+    async with SessionLocal() as session:
+        order = await session.get(Order, order_id)
+        if order is None or not order.reschedule_requested_date:
+            await callback.answer("Запрос уже обработан", show_alert=True)
+            return
+        proposed = order.reschedule_requested_date
+        if action == "approve":
+            order.delivery_time = proposed
+            order.reschedule_requested_date = None
+            status_text = f"✅ Перенос подтверждён: {proposed} ({_delivery_window(proposed)})."
+        elif action == "reject":
+            order.reschedule_requested_date = None
+            status_text = "❌ Запрос на перенос доставки отклонён. Оставлена прежняя дата."
+        else:
+            await callback.answer("Неизвестное действие", show_alert=True)
+            return
+        user_id = order.telegram_user_id
+        await session.commit()
+    await callback.bot.send_message(user_id, f"📦 Заказ #{order_id}. {status_text}")
+    if callback.message:
+        await callback.message.edit_reply_markup(reply_markup=None)
+    await callback.answer("Запрос обработан")
 
 
 # --- Promo code administration ---
