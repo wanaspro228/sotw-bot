@@ -460,14 +460,13 @@ async def add_command(message: Message, state: FSMContext):
     await message.answer("Введите название нового товара:")
 
 
-@router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
-async def relay_client_message(message: Message):
-    await send_to_admins(message, "💬 Сообщение от клиента")
-
-
 @router.message(F.chat.id == settings.admin_group_id, F.reply_to_message, F.text)
 async def admin_reply(message: Message):
     if not is_admin(message.from_user.id): return
+    # В группе отвечаем клиенту только если администратор отвечает именно
+    # на сообщение, отправленное самим ботом с карточкой обращения.
+    if not message.reply_to_message.from_user or message.reply_to_message.from_user.id != message.bot.id:
+        return
     replied_text = message.reply_to_message.text or message.reply_to_message.caption or ""
     match = re.search(r"(?:ID пользователя|Telegram ID):\s*(\d+)", replied_text)
     if not match:
