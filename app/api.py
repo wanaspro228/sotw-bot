@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_telegram_user
 from app.db import get_session
-from app.models import Product, Order, PromoCode
+from app.models import Product, Order, PromoCode, Category
 from app.config import settings
 from app.services import create_order
 from app.schemas import OrderPayload, ProductOut
@@ -35,13 +35,17 @@ async def get_products(
     stmt = select(Product).order_by(Product.id.desc())
     if category:
         category = category.strip().lower()
-        if category not in {"pod", "juice", "ashka"}:
-            raise HTTPException(status_code=400, detail="Неизвестная категория")
         stmt = stmt.where(Product.category == category)
     if q:
         stmt = stmt.where(Product.name.ilike(f"%{q.strip()}%"))
     result = await session.scalars(stmt)
     return result.all()
+
+
+@app.get("/api/categories")
+async def get_categories(session: AsyncSession = Depends(get_session)):
+    rows = await session.scalars(select(Category).order_by(Category.id.asc()))
+    return [{"key": row.key, "name": row.name} for row in rows]
 
 
 @app.post("/api/promo/validate")

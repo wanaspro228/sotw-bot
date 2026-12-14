@@ -6,7 +6,7 @@
   const KEYS = { cart: "sotw_cart_v1", favorites: "sotw_favorites_v1" };
   const $ = id => document.getElementById(id);
   const state = {
-    products: [], category: "all", query: "", cart: readMap(KEYS.cart),
+    products: [], categories: [], category: "all", query: "", cart: readMap(KEYS.cart),
     favorites: readSet(KEYS.favorites), tab: "home", submitting: false,
     profile: null, orders: [], promo: null,
   };
@@ -78,9 +78,16 @@
     updateBadge();
   }
   function updateBadge() { if($("cartBadge"))$("cartBadge").textContent=count(); }
+  function renderCategories() {
+    const root=$("categoryNav"); if(!root)return;
+    root.innerHTML = '<button class="category ' + (state.category==="all"?"active":"") + '" data-category="all">Все товары</button>' +
+      state.categories.map(c => '<button class="category ' + (state.category===c.key?"active":"") + '" data-category="' + esc(c.key) + '">' + esc(c.name) + '</button>').join("");
+  }
   async function loadProducts() {
     try {
-      const r=await fetch("/api/products",{headers:{Accept:"application/json"},cache:"no-store"});
+      const [r, cr]=await Promise.all([fetch("/api/products",{headers:{Accept:"application/json"},cache:"no-store"}),fetch("/api/categories",{headers:{Accept:"application/json"},cache:"no-store"})]);
+      if(!cr.ok)throw new Error("Categories HTTP "+cr.status);
+      state.categories=await cr.json(); if(!Array.isArray(state.categories))state.categories=[]; renderCategories();
       if(!r.ok)throw new Error(`HTTP ${r.status}`);
       const data=await r.json(); if(!Array.isArray(data))throw new Error("Invalid catalog");
       state.products=data.filter(p=>p&&Number.isInteger(Number(p.id))&&Number.isFinite(Number(p.price)))
@@ -177,9 +184,10 @@
     if(remove)state.cart.delete(Number(remove.dataset.remove));
     persist();renderCart();
   });
-  document.querySelectorAll(".category").forEach(btn=>btn.addEventListener("click",()=>{
-    state.category=btn.dataset.category||"all";document.querySelectorAll(".category").forEach(x=>x.classList.toggle("active",x===btn));renderProducts();
-  }));
+  $("categoryNav")?.addEventListener("click",e=>{
+    const btn=e.target.closest("[data-category]"); if(!btn)return;
+    state.category=btn.dataset.category||"all";renderCategories();renderProducts();
+  });
   $("searchToggle")?.addEventListener("click",()=>{
     $("searchWrap")?.classList.toggle("hidden");if(!$("searchWrap")?.classList.contains("hidden"))$("searchInput")?.focus();
   });

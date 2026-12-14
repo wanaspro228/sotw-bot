@@ -21,3 +21,13 @@ class PromoAdmin(StatesGroup):
     code = State()
     discount = State()
     limit = State()
+
+
+class CategoryAdmin(StatesGroup):
+    name = State()
+
+class CategoryProductAdd(StatesGroup):
+    name = State()
+    price = State()
+    description = State()
+    image_url = State()
