@@ -1,248 +1,218 @@
 (() => {
   "use strict";
   const tg = window.Telegram?.WebApp;
-  tg?.ready();
-  tg?.expand();
+  tg?.ready(); tg?.expand(); tg?.MainButton?.hide();
 
   const KEYS = { cart: "sotw_cart_v1", favorites: "sotw_favorites_v1" };
-  const state = {
-    products: [], category: "all", query: "",
-    cart: readMap(KEYS.cart), favorites: readSet(KEYS.favorites),
-    tab: "home", submitting: false, profile: null, orders: [],
-  };
   const $ = id => document.getElementById(id);
+  const state = {
+    products: [], category: "all", query: "", cart: readMap(KEYS.cart),
+    favorites: readSet(KEYS.favorites), tab: "home", submitting: false,
+    profile: null, orders: [],
+  };
   function readMap(key) {
     try {
       const rows = JSON.parse(localStorage.getItem(key) || "[]");
-      if (!Array.isArray(rows)) return new Map();
-      return new Map(rows.filter(row => Array.isArray(row) &&
-        Number.isInteger(Number(row[0])) && Number.isInteger(Number(row[1])) &&
-        Number(row[1]) > 0).map(([id, qty]) => [Number(id), Number(qty)]));
+      return new Map(Array.isArray(rows) ? rows.filter(x => Array.isArray(x) &&
+        Number.isInteger(Number(x[0])) && Number.isInteger(Number(x[1])) && Number(x[1]) > 0)
+        .map(([id, qty]) => [Number(id), Number(qty)]) : []);
     } catch { return new Map(); }
   }
   function readSet(key) {
-    try {
-      const rows = JSON.parse(localStorage.getItem(key) || "[]");
-      return new Set(Array.isArray(rows) ? rows.map(Number).filter(Number.isInteger) : []);
-    } catch { return new Set(); }
+    try { const rows = JSON.parse(localStorage.getItem(key) || "[]"); return new Set(Array.isArray(rows) ? rows.map(Number).filter(Number.isInteger) : []); }
+    catch { return new Set(); }
   }
   function persist() {
     try {
       localStorage.setItem(KEYS.cart, JSON.stringify([...state.cart]));
       localStorage.setItem(KEYS.favorites, JSON.stringify([...state.favorites]));
-    } catch (error) { console.warn("Local storage unavailable", error); }
+    } catch (e) { console.warn("Storage unavailable", e); }
   }
-  function money(value) { return `${(Number(value) || 0).toLocaleString("ru-RU")} ₽`; }
+  function money(v) { return `${(Number(v) || 0).toLocaleString("ru-RU")} ₽`; }
+  function count() { return [...state.cart.values()].reduce((a,b) => a+b, 0); }
   function total() {
-    return [...state.cart].reduce((sum, [id, qty]) => {
-      const product = state.products.find(p => p.id === id);
-      return sum + (product ? product.price * qty : 0);
-    }, 0);
+    return [...state.cart].reduce((sum,[id,qty]) => sum + (state.products.find(p=>p.id===id)?.price || 0)*qty,0);
   }
-  function count() { return [...state.cart.values()].reduce((a, b) => a + b, 0); }
-  function esc(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    })[c]);
+  function esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
-  function imageUrl(value) {
-    if (!value) return "";
-    try {
-      const url = new URL(String(value), location.origin);
-      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
-    } catch { return ""; }
+  function imageUrl(v) {
+    if (!v) return "";
+    try { const u=new URL(String(v),location.origin); return ["http:","https:"].includes(u.protocol)?u.href:""; }
+    catch { return ""; }
   }
   function toast(message) {
-    const el = $("toast"); if (!el) return;
-    el.textContent = message; el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 2400);
+    const el=$("toast"); if(!el)return;
+    el.textContent=message; el.classList.add("show");
+    clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),3000);
   }
-  function visibleProducts() {
-    return state.products.filter(p =>
-      (state.category === "all" || p.category === state.category) &&
-      (state.tab !== "favorites" || state.favorites.has(p.id)) &&
-      `${p.name} ${p.description || ""}`.toLowerCase().includes(state.query.toLowerCase())
-    );
-  }
-  function renderProducts() {
-    const root = $("products"); if (!root) return;
-    const products = visibleProducts();
-    if ($("productCount")) $("productCount").textContent = `${products.length} товаров`;
-    root.innerHTML = products.length ? products.map(p => {
-      const img = imageUrl(p.image_url), fav = state.favorites.has(p.id);
-      return `<article class="product"><div class="product-art">
-        <button class="favorite ${fav ? "on" : ""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav ? "♥" : "♡"}</button>
-        ${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">` : '<span class="placeholder">SOTW</span>'}
-        </div><div class="product-info"><button class="add-btn" data-add="${p.id}" type="button" aria-label="Добавить">+</button>
-        <div class="product-price">${money(p.price)}</div><div class="product-name">${esc(p.name)}</div>
-        <div class="product-desc">${esc(p.description || "")}</div></div></article>`;
-    }).join("") : '<div class="empty">Ничего не найдено</div>';
-    if ($("cartBadge")) $("cartBadge").textContent = count();
-  }
-  async function loadProducts() {
-    try {
-      const response = await fetch("/api/products", { headers: { Accept: "application/json" }, cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      if (!Array.isArray(data)) throw new Error("Invalid catalog response");
-      state.products = data.filter(p => p && Number.isInteger(Number(p.id)) && Number.isFinite(Number(p.price)))
-        .map(p => ({ ...p, id: Number(p.id), price: Number(p.price) }));
-      const ids = new Set(state.products.map(p => p.id));
-      for (const id of state.cart.keys()) if (!ids.has(id)) state.cart.delete(id);
-      for (const id of state.favorites) if (!ids.has(id)) state.favorites.delete(id);
-      persist(); renderProducts();
-    } catch (error) {
-      console.error("Catalog loading failed", error);
-      if ($("products")) $("products").innerHTML = '<div class="empty">Не удалось загрузить каталог. Обновите страницу.</div>';
-    }
-  }
-  function authHeaders() {
-    const initData = tg?.initData || "";
-    return { "Accept": "application/json", "X-Telegram-Init-Data": initData };
+  function authHeaders(json=false) {
+    return { "Accept":"application/json", ...(json?{"Content-Type":"application/json"}:{}),
+      "X-Telegram-Init-Data":tg?.initData || "" };
   }
   async function apiGet(path) {
-    if (!tg?.initData) throw new Error("Откройте Mini App через Telegram");
-    const response = await fetch(path, { headers: authHeaders(), cache: "no-store" });
-    if (!response.ok) {
-      if (response.status === 401) throw new Error("Не удалось проверить Telegram. Закройте и заново откройте Mini App.");
-      throw new Error(`Ошибка сервера: ${response.status}`);
+    if(!tg?.initData) throw new Error("Откройте Mini App через Telegram");
+    const r=await fetch(path,{headers:authHeaders(),cache:"no-store"});
+    if(!r.ok) throw new Error(r.status===401?"Не удалось проверить Telegram. Перезапустите Mini App.":`Ошибка сервера: ${r.status}`);
+    return r.json();
+  }
+  function visibleProducts() {
+    return state.products.filter(p=>(state.category==="all"||p.category===state.category)&&
+      (state.tab!=="favorites"||state.favorites.has(p.id))&&
+      `${p.name} ${p.description||""}`.toLowerCase().includes(state.query.toLowerCase()));
+  }
+  function renderProducts() {
+    const root=$("products"); if(!root)return;
+    const products=visibleProducts();
+    if($("productCount"))$("productCount").textContent=`${products.length} позиций`;
+    root.innerHTML=products.length?products.map(p=>{
+      const img=imageUrl(p.image_url),fav=state.favorites.has(p.id);
+      return `<article class="product"><div class="product-art">
+        <button class="favorite ${fav?"on":""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav?"♥":"♡"}</button>
+        ${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}
+        </div><div class="product-info"><button class="add-btn" data-add="${p.id}" type="button" aria-label="Добавить">+</button>
+        <div class="product-price">${money(p.price)}</div><div class="product-name">${esc(p.name)}</div>
+        <div class="product-desc">${esc(p.description||"")}</div></div></article>`;
+    }).join(""):'<div class="empty">Здесь пока ничего нет</div>';
+    updateBadge();
+  }
+  function updateBadge() { if($("cartBadge"))$("cartBadge").textContent=count(); }
+  async function loadProducts() {
+    try {
+      const r=await fetch("/api/products",{headers:{Accept:"application/json"},cache:"no-store"});
+      if(!r.ok)throw new Error(`HTTP ${r.status}`);
+      const data=await r.json(); if(!Array.isArray(data))throw new Error("Invalid catalog");
+      state.products=data.filter(p=>p&&Number.isInteger(Number(p.id))&&Number.isFinite(Number(p.price)))
+        .map(p=>({...p,id:Number(p.id),price:Number(p.price)}));
+      const ids=new Set(state.products.map(p=>p.id));
+      for(const id of state.cart.keys())if(!ids.has(id))state.cart.delete(id);
+      for(const id of state.favorites)if(!ids.has(id))state.favorites.delete(id);
+      persist();renderProducts();renderCart();
+    } catch(e) { console.error("Catalog load failed",e); if($("products"))$("products").innerHTML='<div class="empty">Не удалось загрузить каталог. Обновите страницу.</div>'; }
+  }
+  function renderCart() {
+    const root=$("cartItems"); if(!root)return;
+    const rows=[...state.cart].map(([id,qty])=>({product:state.products.find(p=>p.id===id),id,qty})).filter(x=>x.product);
+    if($("cartSummaryCount"))$("cartSummaryCount").textContent=`${count()} шт.`;
+    if(!rows.length) {
+      root.innerHTML='<div class="cart-empty"><span class="cart-empty-icon">▱</span><b>Корзина пока пуста</b><p>Добавь товары из каталога — они появятся здесь.</p><button class="secondary-btn" data-back-shop type="button">Вернуться в каталог</button></div>';
+      $("cartFooter")?.classList.add("hidden");
+    } else {
+      root.innerHTML=rows.map(({product:p,id,qty})=>{
+        const img=imageUrl(p.image_url);
+        return `<article class="cart-row">
+          <div class="cart-thumb">${img?`<img src="${esc(img)}" alt="" onerror="this.remove()">`:'<span>SOTW</span>'}</div>
+          <div class="cart-product-copy"><b>${esc(p.name)}</b><small>${money(p.price)} за шт.</small>
+            <div class="quantity-control"><button data-qty-dec="${id}" aria-label="Уменьшить">−</button><strong>${qty}</strong><button data-qty-inc="${id}" aria-label="Увеличить">+</button></div>
+          </div>
+          <div class="cart-row-end"><b>${money(p.price*qty)}</b><button class="remove-item" data-remove="${id}" type="button">Убрать</button></div>
+        </article>`;
+      }).join("");
+      $("cartTotal").textContent=money(total()); $("cartFooter").classList.remove("hidden");
     }
-    return response.json();
+    updateBadge();
   }
   async function loadProfile() {
-    const card = $("profileCard");
-    if (!card) return;
+    const card=$("profileCard"); if(!card)return;
     try {
-      const profile = await apiGet("/api/me");
-      state.profile = profile;
-      const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Пользователь Telegram";
-      const username = profile.username ? `@${profile.username}` : "username не указан";
-      const avatar = imageUrl(profile.photo_url);
-      card.innerHTML = `${avatar ? `<img class="profile-avatar" src="${esc(avatar)}" alt="Аватар Telegram" referrerpolicy="no-referrer">` : '<div class="profile-avatar profile-avatar-fallback">S</div>'}
-        <div><div class="profile-name">${esc(fullName)}</div><div class="profile-username">${esc(username)}</div></div>`;
-      $("profileOrderCount").textContent = profile.orders_count ?? 0;
-    } catch (error) {
-      card.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
-      $("profileOrderCount").textContent = "—";
-    }
+      const p=await apiGet("/api/me");state.profile=p;
+      const name=[p.first_name,p.last_name].filter(Boolean).join(" ")||"Пользователь Telegram";
+      const avatar=imageUrl(p.photo_url);
+      card.innerHTML=`${avatar?`<img class="profile-avatar" src="${esc(avatar)}" alt="Аватар Telegram" referrerpolicy="no-referrer">`:'<div class="profile-avatar profile-avatar-fallback">S</div>'}
+        <div><div class="profile-name">${esc(name)}</div><div class="profile-username">${esc(p.username?"@"+p.username:"username не указан")}</div></div>`;
+      $("profileOrderCount").textContent=p.orders_count??0;
+    } catch(e) { card.innerHTML=`<div class="empty">${esc(e.message)}</div>`; $("profileOrderCount").textContent="—"; }
   }
-  const statusLabels = {
-    pending: ["Ожидает подтверждения", "pending"],
-    accepted: ["Принят", "accepted"],
-    closed: ["Закрыт", "closed"],
-    rejected: ["Отклонён", "rejected"],
-  };
+  const statusLabels={pending:["Ожидает подтверждения","pending"],accepted:["Принят","accepted"],closed:["Закрыт","closed"],rejected:["Отклонён","rejected"]};
   function renderOrders() {
-    const root = $("ordersList"); if (!root) return;
-    if (!state.orders.length) {
-      root.innerHTML = '<div class="empty">У вас пока нет заказов</div>'; return;
-    }
-    root.innerHTML = state.orders.map(order => {
-      const [label, cls] = statusLabels[order.status] || ["Статус неизвестен", ""];
-      const date = order.created_at ? new Date(order.created_at).toLocaleString("ru-RU") : "";
-      const items = (order.items || []).map(item =>
-        `• ${esc(item.name)} × ${Number(item.quantity) || 0} — ${money((Number(item.price) || 0) * (Number(item.quantity) || 0))}`
-      ).join("<br>");
-      return `<article class="order-card"><div class="order-top"><div><div class="order-number">Заказ #${order.id}</div><div class="order-date">${esc(date)}</div></div><span class="order-status status-${cls}">${label}</span></div>
-        <div class="order-items">${items}</div><div class="order-total">Итого: ${money(order.total)}</div></article>`;
+    const root=$("ordersList");if(!root)return;
+    if(!state.orders.length){root.innerHTML='<div class="empty">У вас пока нет заказов</div>';return;}
+    root.innerHTML=state.orders.map(o=>{
+      const [label,cls]=statusLabels[o.status]||["Неизвестен",""];
+      const date=o.created_at?new Date(o.created_at).toLocaleString("ru-RU"):"";
+      const items=(o.items||[]).map(i=>`• ${esc(i.name)} × ${Number(i.quantity)||0} — ${money((Number(i.price)||0)*(Number(i.quantity)||0))}`).join("<br>");
+      return `<article class="order-card"><div class="order-top"><div><div class="order-number">Заказ #${o.id}</div><div class="order-date">${esc(date)}</div></div><span class="order-status status-${cls}">${label}</span></div>
+        <div class="order-items">${items}</div><div class="order-total">Итого: ${money(o.total)}</div></article>`;
     }).join("");
   }
   async function loadOrders() {
-    const root = $("ordersList");
-    if (root) root.innerHTML = '<div class="loading">Загружаем заказы...</div>';
-    try { state.orders = await apiGet("/api/me/orders"); renderOrders(); }
-    catch (error) { if (root) root.innerHTML = `<div class="empty">${esc(error.message)}</div>`; }
+    const root=$("ordersList");if(root)root.innerHTML='<div class="loading">Загружаем заказы...</div>';
+    try{state.orders=await apiGet("/api/me/orders");renderOrders();}
+    catch(e){if(root)root.innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
   }
   function setTab(tab) {
-    state.tab = tab;
-    const home = $("homeView"), profile = $("profileView"), orders = $("ordersView");
-    home?.classList.toggle("hidden", !["home", "favorites"].includes(tab));
-    profile?.classList.toggle("hidden", tab !== "profile");
-    orders?.classList.toggle("hidden", tab !== "orders");
-    document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("selected", el.dataset.tab === tab || (tab === "favorites" && el.dataset.tab === "favorites")));
-    $("searchToggle")?.classList.toggle("hidden", !["home", "favorites"].includes(tab));
-    if (tab === "profile") loadProfile();
-    if (tab === "orders") loadOrders();
-    renderProducts();
+    state.tab=tab;
+    for(const [id,show] of [["homeView",["home","favorites"].includes(tab)],["cartView",tab==="cart"],["profileView",tab==="profile"],["ordersView",tab==="orders"]])
+      $(id)?.classList.toggle("hidden",!show);
+    document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("selected",el.dataset.tab===tab));
+    $("searchToggle")?.classList.toggle("hidden",!["home","favorites"].includes(tab));
+    if(tab==="profile")loadProfile();if(tab==="orders")loadOrders();if(tab==="cart")renderCart();
+    if(["home","favorites"].includes(tab))renderProducts();
   }
-  tg?.MainButton?.hide();
   function openCheckout() {
-    if (!count()) return toast("Корзина пуста");
-    const dialog = $("checkoutDialog");
-    if (!dialog) return toast("Окно оформления не найдено");
-    if ($("checkoutTotal")) $("checkoutTotal").textContent = `Итого: ${money(total())}`;
-    if (!dialog.open) dialog.showModal();
+    if(!count())return toast("Корзина пуста");
+    $("checkoutTotal").textContent=`К оплате при подтверждении: ${money(total())}`;
+    const date=$('checkoutForm')?.elements.namedItem("delivery_time");
+    if(date&&!date.min){const now=new Date();date.min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+    $("checkoutDialog")?.showModal();
   }
-  $("products")?.addEventListener("click", event => {
-    const add = event.target.closest("[data-add]"), fav = event.target.closest("[data-fav]");
-    if (add) {
-      const id = Number(add.dataset.add);
-      if (!state.products.some(p => p.id === id)) return toast("Товар не найден");
-      const next = (state.cart.get(id) || 0) + 1;
-      if (next > 50) return toast("Максимум 50 единиц товара");
-      state.cart.set(id, next); persist(); renderProducts(); toast("Добавлено в корзину");
-    } else if (fav) {
-      const id = Number(fav.dataset.fav);
-      state.favorites.has(id) ? state.favorites.delete(id) : state.favorites.add(id);
-      persist(); renderProducts();
-    }
+
+  $("products")?.addEventListener("click",e=>{
+    const add=e.target.closest("[data-add]"),fav=e.target.closest("[data-fav]");
+    if(add){const id=Number(add.dataset.add);if(!state.products.some(p=>p.id===id))return;
+      const next=(state.cart.get(id)||0)+1;if(next>50)return toast("Максимум 50 единиц товара");
+      state.cart.set(id,next);persist();renderProducts();toast("Добавлено в корзину");
+    } else if(fav){const id=Number(fav.dataset.fav);state.favorites.has(id)?state.favorites.delete(id):state.favorites.add(id);persist();renderProducts();}
   });
-  document.querySelectorAll(".category").forEach(button => button.addEventListener("click", () => {
-    state.category = button.dataset.category || "all";
-    document.querySelectorAll(".category").forEach(el => el.classList.toggle("active", el === button));
-    renderProducts();
+  $("cartItems")?.addEventListener("click",e=>{
+    if(e.target.closest("[data-back-shop]"))return setTab("home");
+    const inc=e.target.closest("[data-qty-inc]"),dec=e.target.closest("[data-qty-dec]"),remove=e.target.closest("[data-remove]");
+    if(inc){const id=Number(inc.dataset.qtyInc);const q=state.cart.get(id)||0;if(q<50)state.cart.set(id,q+1);}
+    if(dec){const id=Number(dec.dataset.qtyDec);const q=(state.cart.get(id)||0)-1;if(q<=0)state.cart.delete(id);else state.cart.set(id,q);}
+    if(remove)state.cart.delete(Number(remove.dataset.remove));
+    persist();renderCart();
+  });
+  document.querySelectorAll(".category").forEach(btn=>btn.addEventListener("click",()=>{
+    state.category=btn.dataset.category||"all";document.querySelectorAll(".category").forEach(x=>x.classList.toggle("active",x===btn));renderProducts();
   }));
-  $("searchToggle")?.addEventListener("click", () => {
-    $("searchWrap")?.classList.toggle("hidden");
-    if (!$("searchWrap")?.classList.contains("hidden")) $("searchInput")?.focus();
+  $("searchToggle")?.addEventListener("click",()=>{
+    $("searchWrap")?.classList.toggle("hidden");if(!$("searchWrap")?.classList.contains("hidden"))$("searchInput")?.focus();
   });
-  $("searchInput")?.addEventListener("input", event => { state.query = event.target.value || ""; renderProducts(); });
-  document.querySelectorAll(".nav-item").forEach(button => button.addEventListener("click", () => {
-    const tab = button.dataset.tab;
-    if (tab === "cart") return openCheckout();
-    setTab(tab);
-  }));
-  document.querySelectorAll("[data-open-orders]").forEach(button => button.addEventListener("click", () => setTab("orders")));
-  $("refreshOrders")?.addEventListener("click", loadOrders);
-  $("closeDialog")?.addEventListener("click", () => $("checkoutDialog")?.close());
-  $("checkoutDialog")?.addEventListener("click", event => {
-    if (event.target === $("checkoutDialog")) $("checkoutDialog").close();
-  });
-  $("checkoutForm")?.addEventListener("submit", event => {
-    event.preventDefault();
-    if (state.submitting) return;
-    if (!tg || typeof tg.sendData !== "function" || !tg.initData) return toast("Откройте каталог через Telegram");
-    const formEl = event.currentTarget;
-    if (!formEl.reportValidity()) return;
-    const form = new FormData(formEl);
-    const items = [...state.cart].map(([product_id, quantity]) => ({ product_id, quantity }));
-    if (!items.length) return toast("Корзина пуста");
-    const payload = {
-      customer_name: String(form.get("customer_name") || "").trim(),
-      address: String(form.get("address") || "").trim(),
-      contact: String(form.get("contact") || "").trim(),
-      delivery_time: String(form.get("delivery_time") || "").trim(),
-      items,
+  $("searchInput")?.addEventListener("input",e=>{state.query=e.target.value||"";renderProducts();});
+  document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.tab)));
+  document.querySelectorAll("[data-open-orders]").forEach(btn=>btn.addEventListener("click",()=>setTab("orders")));
+  $("refreshOrders")?.addEventListener("click",loadOrders);
+  $("openCheckout")?.addEventListener("click",openCheckout);
+  $("closeDialog")?.addEventListener("click",()=>$("checkoutDialog")?.close());
+  $("checkoutDialog")?.addEventListener("click",e=>{if(e.target===$("checkoutDialog"))$("checkoutDialog").close();});
+
+  $("checkoutForm")?.addEventListener("submit",async e=>{
+    e.preventDefault();if(state.submitting)return;
+    if(!tg?.initData)return toast("Откройте магазин через Telegram");
+    const form=e.currentTarget;if(!form.reportValidity())return;
+    const data=new FormData(form);
+    const payload={
+      customer_name:String(data.get("customer_name")||"").trim(),
+      address:String(data.get("address")||"").trim(),
+      contact:String(data.get("contact")||"").trim(),
+      delivery_time:String(data.get("delivery_time")||"").trim(),
+      items:[...state.cart].map(([product_id,quantity])=>({product_id,quantity}))
     };
+    if(!payload.items.length)return toast("Корзина пуста");
+    const button=form.querySelector('button[type="submit"]');
+    state.submitting=true;if(button){button.disabled=true;button.textContent="Отправляем заказ…";}
     try {
-      state.submitting = true;
-      const button = formEl.querySelector('button[type="submit"]');
-      if (button) { button.disabled = true; button.textContent = "Отправка..."; }
-      // Telegram closes the Mini App after sendData. Clear the submitted cart
-      // immediately so reopening the shop starts with an empty cart.
-      tg.sendData(JSON.stringify(payload));
-      state.cart.clear();
-      persist();
-      if ($("cartBadge")) $("cartBadge").textContent = "0";
-      renderProducts();
-      formEl.reset();
-      $("checkoutDialog")?.close();
-    } catch (error) {
-      console.error("sendData failed", error);
-      state.submitting = false;
-      const button = formEl.querySelector('button[type="submit"]');
-      if (button) { button.disabled = false; button.textContent = "Отправить заказ"; }
-      toast("Не удалось отправить заказ");
+      const response=await fetch("/api/orders",{method:"POST",headers:authHeaders(true),body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.detail||`Сервер отклонил заказ: ${response.status}`);
+      state.cart.clear();persist();renderCart();form.reset();$("checkoutDialog")?.close();
+      toast(result.notification_sent===false?`Заказ #${result.id} сохранён, но уведомление админам не отправлено. Сообщите поддержке.`:`Заказ #${result.id} отправлен на подтверждение!`);
+      await loadOrders();if(state.tab==="profile")await loadProfile();
+    } catch(error) {
+      console.error("Order submission failed",error);
+      toast(error.message||"Не удалось отправить заказ. Корзина сохранена.");
+    } finally {
+      state.submitting=false;if(button){button.disabled=false;button.textContent="Подтвердить заказ →";}
     }
   });
   loadProducts();
