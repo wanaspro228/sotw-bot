@@ -1,6 +1,5 @@
 (() => {
   "use strict";
-
   const tg = window.Telegram?.WebApp;
   tg?.ready();
   tg?.expand();
@@ -9,10 +8,9 @@
   const state = {
     products: [], category: "all", query: "",
     cart: readMap(KEYS.cart), favorites: readSet(KEYS.favorites),
-    tab: "home", submitting: false,
+    tab: "home", submitting: false, profile: null, orders: [],
   };
-  const $ = (id) => document.getElementById(id);
-
+  const $ = id => document.getElementById(id);
   function readMap(key) {
     try {
       const rows = JSON.parse(localStorage.getItem(key) || "[]");
@@ -34,9 +32,7 @@
       localStorage.setItem(KEYS.favorites, JSON.stringify([...state.favorites]));
     } catch (error) { console.warn("Local storage unavailable", error); }
   }
-  function money(value) {
-    return `${(Number(value) || 0).toLocaleString("ru-RU")} ₽`;
-  }
+  function money(value) { return `${(Number(value) || 0).toLocaleString("ru-RU")} ₽`; }
   function total() {
     return [...state.cart].reduce((sum, [id, qty]) => {
       const product = state.products.find(p => p.id === id);
@@ -57,10 +53,8 @@
     } catch { return ""; }
   }
   function toast(message) {
-    const el = $("toast");
-    if (!el) return;
-    el.textContent = message;
-    el.classList.add("show");
+    const el = $("toast"); if (!el) return;
+    el.textContent = message; el.classList.add("show");
     setTimeout(() => el.classList.remove("show"), 2400);
   }
   function visibleProducts() {
@@ -72,26 +66,23 @@
   }
   function updateMainButton() {
     if (!tg?.MainButton) return;
-    if (count()) {
-      tg.MainButton.setText(`Оформить · ${money(total())}`);
-      tg.MainButton.show();
+    if (count() && state.tab === "home") {
+      tg.MainButton.setText(`Оформить · ${money(total())}`); tg.MainButton.show();
     } else tg.MainButton.hide();
   }
-  function render() {
-    const root = $("products");
-    if (!root) return;
+  function renderProducts() {
+    const root = $("products"); if (!root) return;
     const products = visibleProducts();
     if ($("productCount")) $("productCount").textContent = `${products.length} товаров`;
     root.innerHTML = products.length ? products.map(p => {
-      const img = imageUrl(p.image_url);
-      const fav = state.favorites.has(p.id);
+      const img = imageUrl(p.image_url), fav = state.favorites.has(p.id);
       return `<article class="product"><div class="product-art">
         <button class="favorite ${fav ? "on" : ""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav ? "♥" : "♡"}</button>
-        ${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">` : `<span class="placeholder">SOTW</span>`}
+        ${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">` : '<span class="placeholder">SOTW</span>'}
         </div><div class="product-info"><button class="add-btn" data-add="${p.id}" type="button" aria-label="Добавить">+</button>
         <div class="product-price">${money(p.price)}</div><div class="product-name">${esc(p.name)}</div>
         <div class="product-desc">${esc(p.description || "")}</div></div></article>`;
-    }).join("") : `<div class="empty">Ничего не найдено</div>`;
+    }).join("") : '<div class="empty">Ничего не найдено</div>';
     if ($("cartBadge")) $("cartBadge").textContent = count();
     updateMainButton();
   }
@@ -106,12 +97,80 @@
       const ids = new Set(state.products.map(p => p.id));
       for (const id of state.cart.keys()) if (!ids.has(id)) state.cart.delete(id);
       for (const id of state.favorites) if (!ids.has(id)) state.favorites.delete(id);
-      persist(); render();
+      persist(); renderProducts();
     } catch (error) {
       console.error("Catalog loading failed", error);
       if ($("products")) $("products").innerHTML = '<div class="empty">Не удалось загрузить каталог. Обновите страницу.</div>';
-      toast("Ошибка загрузки каталога");
     }
+  }
+  function authHeaders() {
+    const initData = tg?.initData || "";
+    return { "Accept": "application/json", "X-Telegram-Init-Data": initData };
+  }
+  async function apiGet(path) {
+    if (!tg?.initData) throw new Error("Откройте Mini App через Telegram");
+    const response = await fetch(path, { headers: authHeaders(), cache: "no-store" });
+    if (!response.ok) {
+      if (response.status === 401) throw new Error("Не удалось проверить Telegram. Закройте и заново откройте Mini App.");
+      throw new Error(`Ошибка сервера: ${response.status}`);
+    }
+    return response.json();
+  }
+  async function loadProfile() {
+    const card = $("profileCard");
+    if (!card) return;
+    try {
+      const profile = await apiGet("/api/me");
+      state.profile = profile;
+      const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Пользователь Telegram";
+      const username = profile.username ? `@${profile.username}` : "username не указан";
+      const avatar = imageUrl(profile.photo_url);
+      card.innerHTML = `${avatar ? `<img class="profile-avatar" src="${esc(avatar)}" alt="Аватар Telegram" referrerpolicy="no-referrer">` : '<div class="profile-avatar profile-avatar-fallback">S</div>'}
+        <div><div class="profile-name">${esc(fullName)}</div><div class="profile-username">${esc(username)}</div></div>`;
+      $("profileOrderCount").textContent = profile.orders_count ?? 0;
+    } catch (error) {
+      card.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+      $("profileOrderCount").textContent = "—";
+    }
+  }
+  const statusLabels = {
+    pending: ["Ожидает подтверждения", "pending"],
+    accepted: ["Принят", "accepted"],
+    closed: ["Закрыт", "closed"],
+    rejected: ["Отклонён", "rejected"],
+  };
+  function renderOrders() {
+    const root = $("ordersList"); if (!root) return;
+    if (!state.orders.length) {
+      root.innerHTML = '<div class="empty">У вас пока нет заказов</div>'; return;
+    }
+    root.innerHTML = state.orders.map(order => {
+      const [label, cls] = statusLabels[order.status] || ["Статус неизвестен", ""];
+      const date = order.created_at ? new Date(order.created_at).toLocaleString("ru-RU") : "";
+      const items = (order.items || []).map(item =>
+        `• ${esc(item.name)} × ${Number(item.quantity) || 0} — ${money((Number(item.price) || 0) * (Number(item.quantity) || 0))}`
+      ).join("<br>");
+      return `<article class="order-card"><div class="order-top"><div><div class="order-number">Заказ #${order.id}</div><div class="order-date">${esc(date)}</div></div><span class="order-status status-${cls}">${label}</span></div>
+        <div class="order-items">${items}</div><div class="order-total">Итого: ${money(order.total)}</div></article>`;
+    }).join("");
+  }
+  async function loadOrders() {
+    const root = $("ordersList");
+    if (root) root.innerHTML = '<div class="loading">Загружаем заказы...</div>';
+    try { state.orders = await apiGet("/api/me/orders"); renderOrders(); }
+    catch (error) { if (root) root.innerHTML = `<div class="empty">${esc(error.message)}</div>`; }
+  }
+  function setTab(tab) {
+    state.tab = tab;
+    const home = $("homeView"), profile = $("profileView"), orders = $("ordersView");
+    home?.classList.toggle("hidden", !["home", "favorites"].includes(tab));
+    profile?.classList.toggle("hidden", tab !== "profile");
+    orders?.classList.toggle("hidden", tab !== "orders");
+    document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("selected", el.dataset.tab === tab || (tab === "favorites" && el.dataset.tab === "favorites")));
+    $("searchToggle")?.classList.toggle("hidden", !["home", "favorites"].includes(tab));
+    if (tab === "profile") loadProfile();
+    if (tab === "orders") loadOrders();
+    renderProducts(); updateMainButton();
   }
   function openCheckout() {
     if (!count()) return toast("Корзина пуста");
@@ -120,49 +179,42 @@
     if ($("checkoutTotal")) $("checkoutTotal").textContent = `Итого: ${money(total())}`;
     if (!dialog.open) dialog.showModal();
   }
-
   tg?.MainButton?.onClick(openCheckout);
-
   $("products")?.addEventListener("click", event => {
-    const add = event.target.closest("[data-add]");
-    const fav = event.target.closest("[data-fav]");
+    const add = event.target.closest("[data-add]"), fav = event.target.closest("[data-fav]");
     if (add) {
       const id = Number(add.dataset.add);
       if (!state.products.some(p => p.id === id)) return toast("Товар не найден");
       const next = (state.cart.get(id) || 0) + 1;
       if (next > 50) return toast("Максимум 50 единиц товара");
-      state.cart.set(id, next); persist(); render(); toast("Добавлено в корзину");
+      state.cart.set(id, next); persist(); renderProducts(); toast("Добавлено в корзину");
     } else if (fav) {
       const id = Number(fav.dataset.fav);
       state.favorites.has(id) ? state.favorites.delete(id) : state.favorites.add(id);
-      persist(); render();
+      persist(); renderProducts();
     }
   });
-
   document.querySelectorAll(".category").forEach(button => button.addEventListener("click", () => {
     state.category = button.dataset.category || "all";
     document.querySelectorAll(".category").forEach(el => el.classList.toggle("active", el === button));
-    render();
+    renderProducts();
   }));
   $("searchToggle")?.addEventListener("click", () => {
     $("searchWrap")?.classList.toggle("hidden");
-    if (!$ ("searchWrap")?.classList.contains("hidden")) $("searchInput")?.focus();
+    if (!$("searchWrap")?.classList.contains("hidden")) $("searchInput")?.focus();
   });
-  $("searchInput")?.addEventListener("input", event => { state.query = event.target.value || ""; render(); });
-
+  $("searchInput")?.addEventListener("input", event => { state.query = event.target.value || ""; renderProducts(); });
   document.querySelectorAll(".nav-item").forEach(button => button.addEventListener("click", () => {
     const tab = button.dataset.tab;
     if (tab === "cart") return openCheckout();
-    if (tab === "profile") return toast("Профиль доступен через Telegram");
-    state.tab = tab === "favorites" ? "favorites" : "home";
-    document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("selected", el === button));
-    render();
+    setTab(tab);
   }));
+  document.querySelectorAll("[data-open-orders]").forEach(button => button.addEventListener("click", () => setTab("orders")));
+  $("refreshOrders")?.addEventListener("click", loadOrders);
   $("closeDialog")?.addEventListener("click", () => $("checkoutDialog")?.close());
   $("checkoutDialog")?.addEventListener("click", event => {
     if (event.target === $("checkoutDialog")) $("checkoutDialog").close();
   });
-
   $("checkoutForm")?.addEventListener("submit", event => {
     event.preventDefault();
     if (state.submitting) return;
@@ -184,8 +236,6 @@
       const button = formEl.querySelector('button[type="submit"]');
       if (button) { button.disabled = true; button.textContent = "Отправка..."; }
       tg.sendData(JSON.stringify(payload));
-      // Do not claim server-side success here: Telegram closes the Mini App after sendData.
-      // Cart is retained locally until the customer returns and can retry if needed.
     } catch (error) {
       console.error("sendData failed", error);
       state.submitting = false;
@@ -194,6 +244,5 @@
       toast("Не удалось отправить заказ");
     }
   });
-
   loadProducts();
 })();
