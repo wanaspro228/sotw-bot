@@ -127,3 +127,54 @@ dialog{background:#12232e;border-color:#41657a}
 @media(prefers-reduced-motion:reduce){
   body:before,body:after{animation:none}
 }
+
+
+/* Premium SOTW finish: refined typography, glass surfaces and waterline details */
+:root{
+  --font-ui:"Manrope","DM Sans",system-ui,sans-serif;
+  --font-display:"Playfair Display",Georgia,serif;
+  --text:#f4f8fa;--muted:#a9bac4;--line:rgba(151,190,209,.2);
+  --glow:rgba(70,166,210,.25);
+}
+body{font-family:var(--font-ui);letter-spacing:.005em}
+.brand-mark{font-family:var(--font-display);font-size:17px;letter-spacing:-1px;border-radius:16px;background:linear-gradient(145deg,#d9e1e5 0%,#7894a4 58%,#2c607b 100%);color:#10202a;box-shadow:0 7px 25px rgba(89,164,197,.2),inset 0 1px 0 #fff8}
+.brand-mark span{font-family:var(--font-ui);font-size:12px;color:#effaff;margin:0 1px;text-shadow:0 1px 5px #143c53}
+.brand-copy b{font-size:14px;letter-spacing:.025em;font-weight:800}
+.brand-copy small{font-weight:800;letter-spacing:3px;font-size:8px}
+.hero{border-radius:28px;padding:30px 25px 28px;background:
+  linear-gradient(115deg,rgba(8,22,32,.16),rgba(8,22,32,.48)),
+  radial-gradient(ellipse at 86% 2%,rgba(226,237,242,.48),transparent 35%),
+  radial-gradient(ellipse at 7% 110%,rgba(35,145,194,.58),transparent 54%),
+  linear-gradient(135deg,#45545e 0%,#203746 52%,#102633 100%);
+  box-shadow:0 20px 55px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14)}
+.hero .eyebrow{font-size:9px;letter-spacing:3px;font-weight:800;color:#d0dce2}
+.hero h1{font-family:var(--font-display);font-size:35px;line-height:1.08;letter-spacing:-.7px;font-weight:700}
+.hero h1 em{font-weight:600;color:#b8e4f6;text-shadow:0 4px 24px rgba(82,180,220,.2)}
+.hero p{font-size:12px;letter-spacing:.08em;color:#d5e1e7}
+.section-head h2,.checkout h2{font-family:var(--font-display);font-weight:700;letter-spacing:-.3px}
+.section-head h2{font-size:23px}
+.category{font-family:var(--font-ui);font-weight:700;letter-spacing:.01em;background:rgba(15,31,42,.78);border-color:rgba(154,192,209,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.category.active{background:linear-gradient(120deg,#4a9fc6,#164d6b);box-shadow:0 8px 24px rgba(44,139,184,.24),inset 0 1px 0 #ffffff35}
+.product-art{border-radius:22px;background:
+  radial-gradient(ellipse at 50% 105%,rgba(31,130,174,.22),transparent 55%),
+  linear-gradient(145deg,#263d49,#10212c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px rgba(0,0,0,.13)}
+.product{transition:transform .28s cubic-bezier(.2,.8,.2,1),filter .28s}
+.product:hover{filter:brightness(1.06)}
+.product-name{font-family:var(--font-ui);font-weight:700;letter-spacing:-.015em}
+.product-price{font-family:var(--font-ui);font-size:20px;font-weight:800;letter-spacing:-.04em}
+.add-btn{border-radius:13px;font-size:24px;font-weight:400;box-shadow:0 7px 20px rgba(39,138,186,.28),inset 0 1px 0 #ffffff40}
+.favorite{display:grid;place-items:center;font-size:21px;backdrop-filter:blur(8px);border:1px solid #ffffff20}
+.bottom-nav{padding-top:11px;background:rgba(7,20,29,.91);border-top:1px solid rgba(126,185,211,.2);box-shadow:0 -10px 35px rgba(0,0,0,.15)}
+.nav-item{font-family:var(--font-ui);font-size:9px;font-weight:700;letter-spacing:.015em;gap:4px}
+.nav-item span{font-size:23px;line-height:26px;font-weight:400}
+.nav-item.selected span{filter:drop-shadow(0 0 7px rgba(111,199,236,.55))}
+.profile-card,.order-card,.profile-stat{box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px rgba(0,0,0,.12)}
+.profile-name{font-family:var(--font-display);font-size:20px}
+.primary-btn{font-family:var(--font-ui);font-weight:800;letter-spacing:.015em;background:linear-gradient(110deg,#48a6ce,#145678);box-shadow:0 10px 28px rgba(36,132,178,.23),inset 0 1px 0 #ffffff35}
+.icon-btn{font-size:25px;display:grid;place-items:center;background:rgba(22,42,54,.78);box-shadow:inset 0 1px 0 #ffffff0b}
+input{font-family:var(--font-ui)}
+.order-status{font-family:var(--font-ui);letter-spacing:.01em}
+#toast{font-family:var(--font-ui);backdrop-filter:blur(12px);box-shadow:0 12px 35px #0006}
+@media(min-width:600px){.hero h1{font-size:43px}}
+@media(prefers-reduced-motion:reduce){.product,.brand-mark{transition:none;animation:none}}
