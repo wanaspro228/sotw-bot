@@ -247,7 +247,7 @@
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.detail||`Сервер отклонил заказ: ${response.status}`);
       state.cart.clear();state.promo=null;if($("promoInput"))$("promoInput").value="";if($("promoMessage"))$("promoMessage").textContent="";persist();renderCart();form.reset();$("checkoutDialog")?.close();
-      toast(result.notification_sent===false?`Заказ #${result.id} сохранён, но уведомление админам не отправлено. Сообщите поддержке.`:`Заказ #${result.id} отправлен на подтверждение!`);
+      toast(result.notification_sent===false?`Заказ #${result.id} сохранён, но уведомление админам не отправлено. Сообщите поддержке.`:`Заказ #${result.id} отправлен! Ориентировочная доставка: ${result.delivery_window || "время уточняется"}.`);
       await loadOrders();if(state.tab==="profile")await loadProfile();
     } catch(error) {
       console.error("Order submission failed",error);
