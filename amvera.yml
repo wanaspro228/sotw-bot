@@ -1,5 +1,7 @@
-version: 1.0
-name: sotw-bot
+meta:
+  environment: python
+  toolchain:
+    name: pip
 run:
   persistenceMount: /data
   containerPort: 8000
