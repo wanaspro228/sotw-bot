@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import logging
+from datetime import date
 from types import SimpleNamespace
 
 from aiogram import Bot
@@ -24,6 +25,14 @@ STATIC_DIR = (BASE_DIR / "static").resolve()
 
 app = FastAPI(title="SOTW API", version="1.3.0")
 logger = logging.getLogger(__name__)
+
+
+def delivery_window(day_text: str) -> str:
+    try:
+        day = date.fromisoformat(day_text)
+    except (TypeError, ValueError):
+        return "время согласуется отдельно"
+    return "14:00–16:00" if day.weekday() >= 5 else "16:00–18:00"
 
 
 @app.get("/api/products", response_model=list[ProductOut])
@@ -83,13 +92,17 @@ async def submit_order(
         f"Telegram ID: {order.telegram_user_id}\n"
         f"Контакт: {order.contact}\n"
         f"Адрес: {order.address}\n"
-        f"Желаемая дата: {order.delivery_time}\n\n"
+        f"Желаемая дата: {order.delivery_time}\n"
+        f"🚚 Ориентировочное время: {delivery_window(order.delivery_time)}\n\n"
         f"{lines}\n\nИтого: {order.total} ₽\n"
         "Статус: ожидает подтверждения"
     )
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text="✅ Принять", callback_data=f"order:accept:{order.id}"),
         InlineKeyboardButton(text="❌ Отклонить", callback_data=f"order:reject:{order.id}"),
+    ], [
+        InlineKeyboardButton(text="✉️ Написать клиенту", callback_data=f"courier:message:{order.id}"),
+        InlineKeyboardButton(text="📅 Перенести", callback_data=f"courier:reschedule:{order.id}"),
     ]])
 
     notification_sent = False
@@ -108,6 +121,47 @@ async def submit_order(
         "total": order.total,
         "notification_sent": notification_sent,
     }
+
+
+@app.post("/api/orders/{order_id}/reschedule")
+async def request_reschedule(
+    order_id: int,
+    payload: dict,
+    user: dict = Depends(require_telegram_user),
+    session: AsyncSession = Depends(get_session),
+):
+    new_date = str(payload.get("date", "")).strip()
+    try:
+        parsed = date.fromisoformat(new_date)
+        if parsed < date.today():
+            raise ValueError
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Выберите сегодняшнюю или будущую дату")
+    order = await session.get(Order, order_id)
+    if order is None or order.telegram_user_id != user["id"]:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+    if order.status not in {"pending", "accepted"}:
+        raise HTTPException(status_code=400, detail="Для этого заказа перенос недоступен")
+    order.reschedule_requested_date = new_date
+    await session.commit()
+    bot = Bot(token=settings.bot_token)
+    try:
+        await bot.send_message(
+            settings.admin_group_id,
+            f"📅 Запрос переноса заказа #{order.id} от клиента\n"
+            f"Текущая дата: {order.delivery_time} ({delivery_window(order.delivery_time)})\n"
+            f"Новая дата: {new_date} ({delivery_window(new_date)})",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="✅ Подтвердить перенос", callback_data=f"reschedule:approve:{order.id}"),
+                InlineKeyboardButton(text="❌ Отклонить", callback_data=f"reschedule:reject:{order.id}"),
+            ]]),
+        )
+    except Exception:
+        logger.exception("Could not notify admins about reschedule for order %s", order.id)
+        raise HTTPException(status_code=503, detail="Не удалось передать запрос администраторам")
+    finally:
+        await bot.session.close()
+    return {"ok": True, "date": new_date, "delivery_window": delivery_window(new_date)}
 
 
 @app.get("/api/products/{product_id}", response_model=ProductOut)
@@ -160,6 +214,9 @@ async def get_my_orders(
             "total": order.total,
             "status": order.status,
             "items": items,
+            "delivery_date": order.delivery_time,
+            "delivery_window": delivery_window(order.delivery_time),
+            "reschedule_requested_date": order.reschedule_requested_date,
         })
     return orders
 
