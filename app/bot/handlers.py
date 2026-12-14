@@ -35,10 +35,10 @@ def shop_keyboard() -> InlineKeyboardMarkup:
 
 def welcome_text() -> str:
     return (
-        "Добро пожаловать в Smoke on the Water!\\n\\n"
-        "🛍 /start — открыть магазин и каталог.\\n"
-        "🆘 /help — связаться с поддержкой.\\n"
-        "🛠 /admin — управление товарами (только для администраторов).\\n\\n"
+        "Добро пожаловать в Smoke on the Water!\n\n"
+        "🛍 /start — открыть магазин и каталог.\n"
+        "🆘 /help — связаться с поддержкой.\n"
+        "🛠 /admin — управление товарами (только для администраторов).\n\n"
         "Выберите товары в каталоге, добавьте их в корзину и оформите заказ. "
         "Статус заказа можно посмотреть в разделе «Мои заказы»."
     )
@@ -67,8 +67,8 @@ async def start(message: Message, state: FSMContext):
 async def help_command(message: Message, state: FSMContext):
     await state.set_state(Support.waiting_question)
     await message.answer(
-        "🆘 Поддержка Smoke on the Water\\n\\n"
-        "Напишите вопрос следующим сообщением — он будет передан администраторам.\\n"
+        "🆘 Поддержка Smoke on the Water\n\n"
+        "Напишите вопрос следующим сообщением — он будет передан администраторам.\n"
         "Чтобы открыть магазин, используйте /start."
     )
 
@@ -76,7 +76,7 @@ async def help_command(message: Message, state: FSMContext):
 async def send_to_admins(message: Message, heading: str):
     user = message.from_user
     username = f"@{user.username}" if user.username else "без username"
-    text = f"{heading}\\nID пользователя: {user.id}\\n{username}\\n\\n{message.text or message.caption or ''}"
+    text = f"{heading}\nID пользователя: {user.id}\n{username}\n\n{message.text or message.caption or ''}"
     await message.bot.send_message(settings.admin_group_id, text)
 
 
@@ -94,12 +94,12 @@ async def webapp_order(message: Message):
         payload = OrderPayload.model_validate(raw)
         async with SessionLocal() as session:
             order, items = await create_order(session, message.from_user, payload)
-        lines = "\\n".join(f"• {item['name']} × {item['quantity']} — {item['price'] * item['quantity']} ₽" for item in items)
+        lines = "\n".join(f"• {item['name']} × {item['quantity']} — {item['price'] * item['quantity']} ₽" for item in items)
         text = (
-            f"🛒 Заказ #{order.id}\\nКлиент: {order.customer_name}\\n"
-            f"Telegram ID: {order.telegram_user_id}\\nКонтакт: {order.contact}\\n"
-            f"Адрес: {order.address}\\nВремя: {order.delivery_time}\\n\\n"
-            f"{lines}\\n\\nИтого: {order.total} ₽\\nСтатус: ожидает подтверждения"
+            f"🛒 Заказ #{order.id}\nКлиент: {order.customer_name}\n"
+            f"Telegram ID: {order.telegram_user_id}\nКонтакт: {order.contact}\n"
+            f"Адрес: {order.address}\nВремя: {order.delivery_time}\n\n"
+            f"{lines}\n\nИтого: {order.total} ₽\nСтатус: ожидает подтверждения"
         )
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text="✅ Принять", callback_data=f"order:accept:{order.id}"),
@@ -214,7 +214,7 @@ async def admin_product_callback(callback: CallbackQuery):
         product = await session.get(Product, int(raw_id))
         if product is None:
             await callback.answer("Товар не найден", show_alert=True); return
-        title = f"📦 {product.name}\\nЦена: {product.price} ₽\\nКатегория: {product.category}\\nКартинка: {product.image_url or 'не задана'}"
+        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nКартинка: {product.image_url or 'не задана'}"
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Название", callback_data=f"admin:edit:{raw_id}:name"), InlineKeyboardButton(text="Цена", callback_data=f"admin:edit:{raw_id}:price")],
         [InlineKeyboardButton(text="Картинка", callback_data=f"admin:edit:{raw_id}:image_url"), InlineKeyboardButton(text="Категория", callback_data=f"admin:edit:{raw_id}:category")],
@@ -386,12 +386,12 @@ async def relay_client_message(message: Message):
 async def admin_reply(message: Message):
     if not is_admin(message.from_user.id): return
     replied_text = message.reply_to_message.text or message.reply_to_message.caption or ""
-    match = re.search(r"(?:ID пользователя|Telegram ID):\\s*(\\d+)", replied_text)
+    match = re.search(r"(?:ID пользователя|Telegram ID):\s*(\d+)", replied_text)
     if not match:
         await message.reply("Ответьте на сообщение бота, в котором указан ID пользователя."); return
     user_id = int(match.group(1))
     try:
-        await message.bot.send_message(user_id, f"💬 Ответ поддержки:\\n{message.text}")
+        await message.bot.send_message(user_id, f"💬 Ответ поддержки:\n{message.text}")
         await message.reply("Ответ отправлен клиенту.")
     except Exception:
         logger.exception("Failed to send support reply to %s", user_id)
