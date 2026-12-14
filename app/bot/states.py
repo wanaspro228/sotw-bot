@@ -15,3 +15,9 @@ class EditProduct(StatesGroup):
 
 class Support(StatesGroup):
     waiting_question = State()
+
+
+class PromoAdmin(StatesGroup):
+    code = State()
+    discount = State()
+    limit = State()

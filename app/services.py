@@ -2,7 +2,7 @@ import json
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Product, Order
+from app.models import Product, Order, PromoCode
 
 
 DEMO_PRODUCTS = [
@@ -39,6 +39,11 @@ async def init_db(engine):
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        from sqlalchemy import inspect, text
+        columns = await conn.run_sync(lambda c: {x["name"] for x in inspect(c).get_columns("orders")})
+        for name, ddl in (("subtotal", "INTEGER NOT NULL DEFAULT 0"), ("discount_amount", "INTEGER NOT NULL DEFAULT 0"), ("promo_code", "VARCHAR(32)")):
+            if name not in columns:
+                await conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {ddl}"))
 
     async with SessionLocal() as session:
         product_id = await session.scalar(
@@ -102,6 +107,19 @@ async def create_order(
             "quantity": item.quantity,
         })
 
+    promo_code = (getattr(payload, "promo_code", None) or "").strip().upper()
+    discount_amount = 0
+    if promo_code:
+        promo = await session.scalar(select(PromoCode).where(PromoCode.code == promo_code, PromoCode.active.is_(True)))
+        if promo is None:
+            raise ValueError("Промокод не найден или отключён")
+        if promo.max_uses is not None and promo.uses >= promo.max_uses:
+            raise ValueError("Лимит использований промокода исчерпан")
+        discount_amount = total * promo.discount_percent // 100
+        promo.uses += 1
+    subtotal = total
+    total -= discount_amount
+
     order = Order(
         telegram_user_id=user.id,
         username=user.username,
@@ -114,6 +132,9 @@ async def create_order(
             ensure_ascii=False,
         ),
         total=total,
+        subtotal=subtotal,
+        discount_amount=discount_amount,
+        promo_code=promo_code or None,
         status="pending",
     )
 

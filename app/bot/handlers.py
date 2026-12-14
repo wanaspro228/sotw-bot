@@ -14,10 +14,10 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Product, Order
+from app.models import Product, Order, PromoCode
 from app.schemas import OrderPayload
 from app.services import create_order
-from app.bot.states import AddProduct, EditProduct, Support
+from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -142,11 +142,107 @@ async def order_status(callback: CallbackQuery):
     await callback.answer("Заказ закрыт" if new_status == "closed" else "Статус обновлён")
 
 
+
+
+# --- Promo code administration ---
+@router.callback_query(F.data == "promo:list")
+async def promo_list(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    async with SessionLocal() as session:
+        promos = (await session.scalars(select(PromoCode).order_by(PromoCode.id.desc()))).all()
+        rows = [[InlineKeyboardButton(
+            text=f"{p.code} · -{p.discount_percent}% · {p.uses}/{p.max_uses if p.max_uses is not None else '∞'}",
+            callback_data=f"promo:toggle:{p.id}"
+        )] for p in promos]
+    rows.append([InlineKeyboardButton(text="➕ Создать промокод", callback_data="promo:add")])
+    rows.append([InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")])
+    await callback.message.edit_text("🎟 Промокоды. Нажмите на код, чтобы включить/отключить его:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await callback.answer()
+
+@router.callback_query(F.data == "admin:back")
+async def admin_back(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    await callback.message.edit_text("🛠 Панель управления Smoke on the Water", reply_markup=admin_menu())
+    await callback.answer()
+
+@router.callback_query(F.data == "promo:add")
+async def promo_add(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    await state.set_state(PromoAdmin.code)
+    await callback.answer()
+    await callback.message.answer("Введите код промокода (латиница/цифры, до 32 символов):")
+
+@router.callback_query(F.data.startswith("promo:toggle:"))
+async def promo_toggle(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw = callback.data.rsplit(":", 1)[-1]
+    if not raw.isdigit():
+        await callback.answer("Некорректный ID", show_alert=True); return
+    async with SessionLocal() as session:
+        promo = await session.get(PromoCode, int(raw))
+        if promo is None:
+            await callback.answer("Промокод не найден", show_alert=True); return
+        promo.active = not promo.active
+        await session.commit()
+        status = "включён" if promo.active else "отключён"
+    await callback.answer(f"Промокод {status}")
+    await promo_list_refresh(callback)
+
+async def promo_list_refresh(callback: CallbackQuery):
+    async with SessionLocal() as session:
+        promos = (await session.scalars(select(PromoCode).order_by(PromoCode.id.desc()))).all()
+        rows = [[InlineKeyboardButton(text=f"{p.code} · -{p.discount_percent}% · {'активен' if p.active else 'выключен'} · {p.uses}/{p.max_uses if p.max_uses is not None else '∞'}", callback_data=f"promo:toggle:{p.id}")] for p in promos]
+    rows.append([InlineKeyboardButton(text="➕ Создать промокод", callback_data="promo:add")])
+    rows.append([InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")])
+    if callback.message:
+        await callback.message.edit_text("🎟 Промокоды. Нажмите на код, чтобы включить/отключить его:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+
+@router.message(PromoAdmin.code, F.text)
+async def promo_code_input(message: Message, state: FSMContext):
+    code = message.text.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9_-]{3,32}", code):
+        await message.answer("Код: от 3 до 32 символов, только латиница, цифры, _ или -."); return
+    async with SessionLocal() as session:
+        exists = await session.scalar(select(PromoCode.id).where(PromoCode.code == code))
+    if exists:
+        await message.answer("Такой промокод уже существует. Введите другой:"); return
+    await state.update_data(code=code)
+    await state.set_state(PromoAdmin.discount)
+    await message.answer("Укажите скидку в процентах (1–90):")
+
+@router.message(PromoAdmin.discount, F.text)
+async def promo_discount_input(message: Message, state: FSMContext):
+    raw = message.text.strip()
+    if not raw.isdigit() or not 1 <= int(raw) <= 90:
+        await message.answer("Введите целое число от 1 до 90."); return
+    await state.update_data(discount=int(raw))
+    await state.set_state(PromoAdmin.limit)
+    await message.answer("Лимит использований: целое число или 0 — без ограничений.")
+
+@router.message(PromoAdmin.limit, F.text)
+async def promo_limit_input(message: Message, state: FSMContext):
+    raw = message.text.strip()
+    if not raw.isdigit() or int(raw) > 1000000:
+        await message.answer("Введите число от 0 до 1000000."); return
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        session.add(PromoCode(code=data["code"], discount_percent=data["discount"], max_uses=int(raw) or None, uses=0, active=True))
+        await session.commit()
+    await state.clear()
+    await message.answer(f"✅ Промокод {data['code']} создан: скидка {data['discount']}%, лимит {'без ограничений' if int(raw) == 0 else raw}.", reply_markup=admin_menu())
+
+
 # --- Admin product management ---
 def admin_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="➕ Добавить товар", callback_data="admin:add")],
         [InlineKeyboardButton(text="📦 Список товаров / изменить", callback_data="admin:list")],
+        [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
     ])
 
 

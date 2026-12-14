@@ -8,7 +8,7 @@
   const state = {
     products: [], category: "all", query: "", cart: readMap(KEYS.cart),
     favorites: readSet(KEYS.favorites), tab: "home", submitting: false,
-    profile: null, orders: [],
+    profile: null, orders: [], promo: null,
   };
   function readMap(key) {
     try {
@@ -33,6 +33,7 @@
   function total() {
     return [...state.cart].reduce((sum,[id,qty]) => sum + (state.products.find(p=>p.id===id)?.price || 0)*qty,0);
   }
+  function finalTotal() { return Math.max(0, total() - (state.promo ? Math.floor(total()*state.promo.discount_percent/100) : 0)); }
   function esc(v) {
     return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
@@ -108,7 +109,11 @@
           <div class="cart-row-end"><b>${money(p.price*qty)}</b><button class="remove-item" data-remove="${id}" type="button">Убрать</button></div>
         </article>`;
       }).join("");
-      $("cartTotal").textContent=money(total()); $("cartFooter").classList.remove("hidden");
+      $("cartSubtotal").textContent=money(total());
+      const discount=state.promo?Math.floor(total()*state.promo.discount_percent/100):0;
+      $("promoDiscountLine").classList.toggle("hidden",!state.promo);
+      $("promoDiscount").textContent=state.promo?`−${money(discount)} (${state.promo.discount_percent}%)`:"";
+      $("cartTotal").textContent=money(finalTotal()); $("cartFooter").classList.remove("hidden");
     }
     updateBadge();
   }
@@ -151,7 +156,7 @@
   }
   function openCheckout() {
     if(!count())return toast("Корзина пуста");
-    $("checkoutTotal").textContent=`К оплате при подтверждении: ${money(total())}`;
+    $("checkoutTotal").textContent=`К оплате при подтверждении: ${money(finalTotal())}`;
     const date=$('checkoutForm')?.elements.namedItem("delivery_time");
     if(date&&!date.min){const now=new Date();date.min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);}
     $("checkoutDialog")?.showModal();
@@ -183,6 +188,16 @@
   document.querySelectorAll("[data-open-orders]").forEach(btn=>btn.addEventListener("click",()=>setTab("orders")));
   $("refreshOrders")?.addEventListener("click",loadOrders);
   $("openCheckout")?.addEventListener("click",openCheckout);
+  $("applyPromo")?.addEventListener("click",async()=>{
+    const code=$("promoInput")?.value.trim().toUpperCase(); if(!code)return toast("Введите промокод");
+    const button=$("applyPromo");button.disabled=true;
+    try {
+      const response=await fetch("/api/promo/validate",{method:"POST",headers:authHeaders(true),body:JSON.stringify({code})});
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"Промокод не подошёл");
+      state.promo=data;$("promoMessage").textContent=`Промокод применён: скидка ${data.discount_percent}%`;$("promoMessage").className="promo-success";renderCart();toast("Скидка применена");
+    } catch(error) {state.promo=null;$("promoMessage").textContent=error.message;$("promoMessage").className="promo-error";renderCart();}
+    finally {button.disabled=false;}
+  });
   $("closeDialog")?.addEventListener("click",()=>$("checkoutDialog")?.close());
   $("checkoutDialog")?.addEventListener("click",e=>{if(e.target===$("checkoutDialog"))$("checkoutDialog").close();});
 
@@ -196,6 +211,7 @@
       address:String(data.get("address")||"").trim(),
       contact:String(data.get("contact")||"").trim(),
       delivery_time:String(data.get("delivery_time")||"").trim(),
+      promo_code:state.promo?.code || null,
       items:[...state.cart].map(([product_id,quantity])=>({product_id,quantity}))
     };
     if(!payload.items.length)return toast("Корзина пуста");
@@ -205,7 +221,7 @@
       const response=await fetch("/api/orders",{method:"POST",headers:authHeaders(true),body:JSON.stringify(payload)});
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.detail||`Сервер отклонил заказ: ${response.status}`);
-      state.cart.clear();persist();renderCart();form.reset();$("checkoutDialog")?.close();
+      state.cart.clear();state.promo=null;if($("promoInput"))$("promoInput").value="";if($("promoMessage"))$("promoMessage").textContent="";persist();renderCart();form.reset();$("checkoutDialog")?.close();
       toast(result.notification_sent===false?`Заказ #${result.id} сохранён, но уведомление админам не отправлено. Сообщите поддержке.`:`Заказ #${result.id} отправлен на подтверждение!`);
       await loadOrders();if(state.tab==="profile")await loadProfile();
     } catch(error) {
