@@ -535,7 +535,7 @@ async def category_add_save(message: Message, state: FSMContext):
             await message.answer("Такая категория уже существует."); return
         base, suffix = key, 2
         while await session.scalar(select(Category.id).where(Category.key == key)):
-            key = f"{base[:32]}-{suffix}"; suffix += 1
+            key = f"{base[:14]}-{suffix}"; suffix += 1
         session.add(Category(key=key, name=name)); await session.commit()
     await state.clear()
     await message.answer(f"✅ Категория «{name}» добавлена.", reply_markup=admin_menu())
