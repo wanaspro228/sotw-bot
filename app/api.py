@@ -119,6 +119,8 @@ async def submit_order(
         "id": order.id,
         "status": order.status,
         "total": order.total,
+        "delivery_date": order.delivery_time,
+        "delivery_window": delivery_window(order.delivery_time),
         "notification_sent": notification_sent,
     }
 
