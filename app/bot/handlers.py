@@ -24,27 +24,49 @@ def is_admin(user_id: int) -> bool:
     return user_id in settings.admins
 
 
-@router.message(CommandStart())
-async def start(message: Message, state: FSMContext):
-    await state.clear()
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+def shop_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(
             text="Открыть каталог",
             web_app=WebAppInfo(url=settings.webapp_url),
         )
     ]])
-    await message.answer(
-        "Добро пожаловать в Smoke on the Water.\n"
-        "Откройте каталог, чтобы посмотреть ассортимент.",
-        reply_markup=keyboard,
+
+
+def welcome_text() -> str:
+    return (
+        "Добро пожаловать в Smoke on the Water!\n\n"
+        "🛍 /start — открыть магазин и каталог.\n"
+        "🆘 /help — связаться с поддержкой.\n\n"
+        "В каталоге выберите товары, добавьте их в корзину и оформите заказ. "
+        "Статус заказа можно посмотреть в разделе «Мои заказы» внутри Mini App."
     )
+
+
+@router.message(CommandStart())
+async def start(message: Message, state: FSMContext):
+    await state.clear()
+    text = welcome_text()
+    if settings.start_image_url:
+        try:
+            await message.answer_photo(
+                photo=settings.start_image_url,
+                caption=text,
+                reply_markup=shop_keyboard(),
+            )
+            return
+        except Exception:
+            logger.exception("Could not send configured START_IMAGE_URL")
+    await message.answer(text, reply_markup=shop_keyboard())
 
 
 @router.message(Command("help"))
 async def help_command(message: Message, state: FSMContext):
     await state.set_state(Support.waiting_question)
     await message.answer(
-        "Напишите ваш вопрос одним сообщением — передадим его поддержке."
+        "🆘 Поддержка Smoke on the Water\n\n"
+        "Напишите вопрос следующим сообщением — он будет передан администраторам.\n"
+        "Чтобы открыть магазин, используйте /start."
     )
 
 
@@ -70,7 +92,6 @@ async def webapp_order(message: Message):
     try:
         raw = json.loads(message.web_app_data.data)
         payload = OrderPayload.model_validate(raw)
-
         async with SessionLocal() as session:
             order, items = await create_order(session, message.from_user, payload)
 
@@ -90,22 +111,14 @@ async def webapp_order(message: Message):
             "Статус: ожидает подтверждения"
         )
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(
-                text="✅ Принять", callback_data=f"order:accept:{order.id}"
-            ),
-            InlineKeyboardButton(
-                text="❌ Отклонить", callback_data=f"order:reject:{order.id}"
-            ),
+            InlineKeyboardButton(text="✅ Принять", callback_data=f"order:accept:{order.id}"),
+            InlineKeyboardButton(text="❌ Отклонить", callback_data=f"order:reject:{order.id}"),
         ]])
-        await message.bot.send_message(
-            settings.admin_group_id, text, reply_markup=keyboard
-        )
+        await message.bot.send_message(settings.admin_group_id, text, reply_markup=keyboard)
         await message.answer("Заказ отправлен. Ожидайте подтверждения.")
     except Exception:
         logger.exception("Order processing failed")
-        await message.answer(
-            "Не удалось оформить заказ. Проверьте данные и попробуйте снова."
-        )
+        await message.answer("Не удалось оформить заказ. Проверьте данные и попробуйте снова.")
 
 
 @router.callback_query(F.data.startswith("order:"))
@@ -116,7 +129,7 @@ async def order_status(callback: CallbackQuery):
 
     try:
         _, action, order_id_raw = callback.data.split(":", 2)
-        if action not in {"accept", "reject"} or not order_id_raw.isdigit():
+        if action not in {"accept", "reject", "delivered"} or not order_id_raw.isdigit():
             raise ValueError("Invalid callback data")
     except ValueError:
         await callback.answer("Некорректное действие", show_alert=True)
@@ -127,23 +140,50 @@ async def order_status(callback: CallbackQuery):
         if order is None:
             await callback.answer("Заказ не найден", show_alert=True)
             return
-        if order.status != "pending":
-            await callback.answer("Статус уже изменён", show_alert=True)
+
+        allowed = {
+            "accept": order.status == "pending",
+            "reject": order.status == "pending",
+            "delivered": order.status == "accepted",
+        }
+        if not allowed[action]:
+            await callback.answer("Это действие уже недоступно", show_alert=True)
             return
 
-        order.status = "accepted" if action == "accept" else "rejected"
+        order.status = {
+            "accept": "accepted",
+            "reject": "rejected",
+            "delivered": "closed",
+        }[action]
         await session.commit()
         user_id = order.telegram_user_id
+        new_status = order.status
 
-    status_text = "✅ Ваш заказ принят" if action == "accept" else "❌ Ваш заказ отклонён"
+    if action == "accept":
+        customer_message = f"✅ Заказ #{order_id_raw} принят. Ожидайте доставку."
+        next_keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(
+                text="🚚 Доставлено",
+                callback_data=f"order:delivered:{order_id_raw}",
+            )
+        ]])
+    elif action == "reject":
+        customer_message = f"❌ Заказ #{order_id_raw} отклонён."
+        next_keyboard = None
+    else:
+        customer_message = f"📦 Заказ #{order_id_raw} доставлен и закрыт."
+        next_keyboard = None
+
     try:
-        await callback.bot.send_message(user_id, status_text)
+        await callback.bot.send_message(user_id, customer_message)
     except Exception:
         logger.exception("Could not notify customer for order %s", order_id_raw)
 
     if callback.message:
-        await callback.message.edit_reply_markup(reply_markup=None)
-    await callback.answer("Статус обновлён")
+        await callback.message.edit_reply_markup(reply_markup=next_keyboard)
+    await callback.answer(
+        "Заказ закрыт" if new_status == "closed" else "Статус обновлён"
+    )
 
 
 @router.message(Command("add"))
@@ -204,8 +244,6 @@ async def add_description(message: Message, state: FSMContext):
     await message.answer("✅ Товар добавлен в каталог.")
 
 
-# Restrict this catch-all to private chats. Otherwise it intercepts group replies
-# before the admin_reply handler can process them.
 @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
 async def relay_client_message(message: Message):
     await send_to_admins(message, "💬 Сообщение от клиента")
@@ -215,26 +253,14 @@ async def relay_client_message(message: Message):
 async def admin_reply(message: Message):
     if not is_admin(message.from_user.id):
         return
-
-    replied_text = (
-        message.reply_to_message.text
-        or message.reply_to_message.caption
-        or ""
-    )
-    match = re.search(
-        r"(?:ID пользователя|Telegram ID):\s*(\d+)", replied_text
-    )
+    replied_text = message.reply_to_message.text or message.reply_to_message.caption or ""
+    match = re.search(r"(?:ID пользователя|Telegram ID):\s*(\d+)", replied_text)
     if not match:
-        await message.reply(
-            "Ответьте на сообщение бота, в котором указан ID пользователя."
-        )
+        await message.reply("Ответьте на сообщение бота, в котором указан ID пользователя.")
         return
-
     user_id = int(match.group(1))
     try:
-        await message.bot.send_message(
-            user_id, f"💬 Ответ поддержки:\n{message.text}"
-        )
+        await message.bot.send_message(user_id, f"💬 Ответ поддержки:\n{message.text}")
         await message.reply("Ответ отправлен клиенту.")
     except Exception:
         logger.exception("Failed to send support reply to %s", user_id)
