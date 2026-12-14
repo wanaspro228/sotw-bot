@@ -3,75 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#142632">
+  <meta name="theme-color" content="#101d27">
+  <meta name="color-scheme" content="dark">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <title>Smoke on the Water</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
+  <div class="ambient ambient-smoke"></div><div class="ambient ambient-water"></div>
   <header class="topbar">
-    <div class="brand-mark">SOTW</div>
-    <div class="brand-copy"><b>Smoke on the Water</b><small>КАТАЛОГ</small></div>
+    <div class="brand-mark">S<span>✧</span>W</div>
+    <div class="brand-copy"><b>Smoke on the Water</b><small>CURATED GOODS</small></div>
     <button class="icon-btn" id="searchToggle" aria-label="Поиск">⌕</button>
   </header>
 
   <main>
     <section id="homeView">
       <section class="hero">
-        <span class="eyebrow">SMOKE ON THE WATER</span>
-        <h1>Твой выбор.<br><em>Твой стиль.</em></h1>
-        <p>Каталог магазина</p>
+        <span class="eyebrow">SMOKE ON THE WATER · EST. SOTW</span>
+        <h1>Поймай свой<br><em>ритм.</em></h1>
+        <p>Выбирай любимое. Остальное — за нами.</p>
+        <span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span>
       </section>
       <section class="search-wrap hidden" id="searchWrap">
         <input id="searchInput" type="search" placeholder="Поиск товаров...">
       </section>
       <nav class="categories" aria-label="Категории">
-        <button class="category active" data-category="all">Все</button>
+        <button class="category active" data-category="all">Все товары</button>
         <button class="category" data-category="pod">Поды</button>
         <button class="category" data-category="juice">Жидкости</button>
         <button class="category" data-category="ashka">Одноразки</button>
       </nav>
-      <div class="section-head"><h2>Каталог</h2><span id="productCount"></span></div>
+      <div class="section-head"><h2>Выбрано для тебя</h2><span id="productCount"></span></div>
       <section class="product-grid" id="products" aria-live="polite">
         <div class="loading">Загружаем каталог...</div>
       </section>
     </section>
 
+    <section id="cartView" class="page-view hidden">
+      <div class="section-head"><h2>Твоя корзина</h2><span id="cartSummaryCount"></span></div>
+      <div id="cartItems" class="cart-items"></div>
+      <div id="cartFooter" class="cart-footer hidden">
+        <div class="cart-total-line"><span>Итого</span><strong id="cartTotal"></strong></div>
+        <button class="primary-btn" id="openCheckout" type="button">Оформить заказ <span>→</span></button>
+        <p class="cart-note">Проверь состав заказа перед оформлением.</p>
+      </div>
+    </section>
+
     <section id="profileView" class="page-view hidden">
       <div class="section-head"><h2>Профиль</h2></div>
-      <div id="profileCard" class="profile-card">
-        <div class="loading">Загружаем профиль Telegram...</div>
-      </div>
+      <div id="profileCard" class="profile-card"><div class="loading">Загружаем профиль Telegram...</div></div>
       <div class="profile-stat"><span>Всего заказов</span><b id="profileOrderCount">—</b></div>
       <button class="primary-btn profile-orders-btn" data-open-orders type="button">Мои заказы</button>
     </section>
 
     <section id="ordersView" class="page-view hidden">
-      <div class="section-head"><h2>Мои заказы</h2><button class="text-btn" id="refreshOrders" type="button">Обновить</button></div>
+      <div class="section-head"><h2>Мои заказы</h2><button class="text-btn" id="refreshOrders" type="button">↻ Обновить</button></div>
       <div id="ordersList"><div class="loading">Загружаем заказы...</div></div>
     </section>
   </main>
 
   <nav class="bottom-nav">
     <button class="nav-item selected" data-tab="home"><span>⌂</span>Главная</button>
-    <button class="nav-item" data-tab="favorites"><span>♡</span>Избранное</button>
-    <button class="nav-item" data-tab="cart"><span>▣</span>Корзина <i id="cartBadge">0</i></button>
-    <button class="nav-item" data-tab="orders"><span>▤</span>Заказы</button>
-    <button class="nav-item" data-tab="profile"><span>◉</span>Профиль</button>
+    <button class="nav-item" data-tab="favorites"><span>☆</span>Избранное</button>
+    <button class="nav-item" data-tab="cart"><span>▱</span>Корзина <i id="cartBadge">0</i></button>
+    <button class="nav-item" data-tab="orders"><span>◷</span>Заказы</button>
+    <button class="nav-item" data-tab="profile"><span>◎</span>Профиль</button>
   </nav>
 
   <dialog id="checkoutDialog">
     <form id="checkoutForm" class="checkout">
       <button type="button" class="close" id="closeDialog">×</button>
-      <p class="eyebrow">ОФОРМЛЕНИЕ</p>
-      <h2>Детали заказа</h2>
+      <p class="eyebrow">ПОСЛЕДНИЙ ШАГ</p>
+      <h2>Оформление заказа</h2>
       <label>Имя<input name="customer_name" required minlength="2" maxlength="160" placeholder="Как к вам обращаться"></label>
-      <label>Адрес доставки<input name="address" required minlength="4" maxlength="500" placeholder="Адрес"></label>
+      <label>Адрес доставки<input name="address" required minlength="4" maxlength="500" placeholder="Адрес доставки"></label>
       <label>Контакт<input name="contact" required minlength="3" maxlength="160" placeholder="Телефон или Telegram"></label>
-      <label>Время доставки<input name="delivery_time" required minlength="2" maxlength="160" placeholder="Например, после 18:00"></label>
+      <label>Желаемая дата<input name="delivery_time" type="date" required></label>
       <p class="checkout-total" id="checkoutTotal"></p>
-      <button class="primary-btn" type="submit">Отправить заказ</button>
-      <p class="fineprint">Отправляя заказ, вы подтверждаете корректность указанных данных. Продажа возрастных товаров допускается только при соблюдении применимого законодательства и проверке возраста.</p>
+      <button class="primary-btn" type="submit">Подтвердить заказ <span>→</span></button>
+      <p class="fineprint">Заказ будет сохранён в системе и отправлен администраторам на подтверждение.</p>
     </form>
   </dialog>
   <div id="toast" role="status"></div>

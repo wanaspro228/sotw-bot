@@ -47,20 +47,8 @@ def welcome_text() -> str:
 @router.message(CommandStart())
 async def start(message: Message, state: FSMContext):
     await state.clear()
-    text = welcome_text()
-    image_url = settings.start_image_url.strip()
-    if image_url:
-        try:
-            parsed = urlparse(image_url)
-            if parsed.scheme not in {"https", "http"} or not parsed.netloc:
-                raise ValueError("START_IMAGE_URL must be an absolute HTTP(S) URL")
-            await message.answer_photo(photo=image_url, caption=text, reply_markup=shop_keyboard())
-            return
-        except Exception:
-            logger.exception("START_IMAGE_URL is set but Telegram could not send it; check public URL and image format")
-    else:
-        logger.warning("START_IMAGE_URL is empty; /start will be sent without an image")
-    await message.answer(text, reply_markup=shop_keyboard())
+    # Keep /start lightweight and reliable: no remote image fetch.
+    await message.answer(welcome_text(), reply_markup=shop_keyboard())
 
 
 @router.message(Command("help"))
@@ -98,7 +86,7 @@ async def webapp_order(message: Message):
         text = (
             f"🛒 Заказ #{order.id}\nКлиент: {order.customer_name}\n"
             f"Telegram ID: {order.telegram_user_id}\nКонтакт: {order.contact}\n"
-            f"Адрес: {order.address}\nВремя: {order.delivery_time}\n\n"
+            f"Адрес: {order.address}\nЖелаемая дата: {order.delivery_time}\n\n"
             f"{lines}\n\nИтого: {order.total} ₽\nСтатус: ожидает подтверждения"
         )
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[

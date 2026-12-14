@@ -1,6 +1,11 @@
 import json
 from pathlib import Path
 
+import logging
+from types import SimpleNamespace
+
+from aiogram import Bot
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlalchemy import select, func
@@ -9,13 +14,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import require_telegram_user
 from app.db import get_session
 from app.models import Product, Order
-from app.schemas import ProductOut
+from app.config import settings
+from app.services import create_order
+from app.schemas import OrderPayload, ProductOut
 
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = (BASE_DIR / "static").resolve()
 
-app = FastAPI(title="SOTW API", version="1.2.0")
+app = FastAPI(title="SOTW API", version="1.3.0")
+logger = logging.getLogger(__name__)
 
 
 @app.get("/api/products", response_model=list[ProductOut])
@@ -34,6 +42,57 @@ async def get_products(
         stmt = stmt.where(Product.name.ilike(f"%{q.strip()}%"))
     result = await session.scalars(stmt)
     return result.all()
+
+
+@app.post("/api/orders")
+async def submit_order(
+    payload: OrderPayload,
+    user: dict = Depends(require_telegram_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Create an order through authenticated HTTPS; works for inline-launched Mini Apps."""
+    try:
+        order, items = await create_order(session, SimpleNamespace(
+            id=user["id"], username=user.get("username")
+        ), payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    lines = "\n".join(
+        f"• {item['name']} × {item['quantity']} — {item['price'] * item['quantity']} ₽"
+        for item in items
+    )
+    admin_text = (
+        f"🛒 Новый заказ #{order.id}\n"
+        f"Клиент: {order.customer_name}\n"
+        f"Telegram ID: {order.telegram_user_id}\n"
+        f"Контакт: {order.contact}\n"
+        f"Адрес: {order.address}\n"
+        f"Желаемая дата: {order.delivery_time}\n\n"
+        f"{lines}\n\nИтого: {order.total} ₽\n"
+        "Статус: ожидает подтверждения"
+    )
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Принять", callback_data=f"order:accept:{order.id}"),
+        InlineKeyboardButton(text="❌ Отклонить", callback_data=f"order:reject:{order.id}"),
+    ]])
+
+    notification_sent = False
+    bot = Bot(token=settings.bot_token)
+    try:
+        await bot.send_message(settings.admin_group_id, admin_text, reply_markup=keyboard)
+        notification_sent = True
+    except Exception:
+        logger.exception("Order #%s was saved but admin group notification failed", order.id)
+    finally:
+        await bot.session.close()
+
+    return {
+        "id": order.id,
+        "status": order.status,
+        "total": order.total,
+        "notification_sent": notification_sent,
+    }
 
 
 @app.get("/api/products/{product_id}", response_model=ProductOut)
