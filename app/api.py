@@ -15,9 +15,8 @@ from app.auth import require_telegram_user
 from app.db import get_session
 from app.models import Product, Order
 from app.config import settings
-from app.schemas import OrderPayload
 from app.services import create_order
-from app.schemas import ProductOut
+from app.schemas import OrderPayload, ProductOut
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -52,22 +51,25 @@ async def submit_order(
     session: AsyncSession = Depends(get_session),
 ):
     """Create an order through authenticated HTTPS; works for inline-launched Mini Apps."""
-    order, items = await create_order(session, SimpleNamespace(
-        id=user["id"], username=user.get("username")
-    ), payload)
+    try:
+        order, items = await create_order(session, SimpleNamespace(
+            id=user["id"], username=user.get("username")
+        ), payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    lines = "\\n".join(
+    lines = "\n".join(
         f"• {item['name']} × {item['quantity']} — {item['price'] * item['quantity']} ₽"
         for item in items
     )
     admin_text = (
-        f"🛒 Новый заказ #{order.id}\\n"
-        f"Клиент: {order.customer_name}\\n"
-        f"Telegram ID: {order.telegram_user_id}\\n"
-        f"Контакт: {order.contact}\\n"
-        f"Адрес: {order.address}\\n"
-        f"Желаемая дата: {order.delivery_time}\\n\\n"
-        f"{lines}\\n\\nИтого: {order.total} ₽\\n"
+        f"🛒 Новый заказ #{order.id}\n"
+        f"Клиент: {order.customer_name}\n"
+        f"Telegram ID: {order.telegram_user_id}\n"
+        f"Контакт: {order.contact}\n"
+        f"Адрес: {order.address}\n"
+        f"Желаемая дата: {order.delivery_time}\n\n"
+        f"{lines}\n\nИтого: {order.total} ₽\n"
         "Статус: ожидает подтверждения"
     )
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[
