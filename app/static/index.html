@@ -13,6 +13,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
+  <div class="snowfall" aria-hidden="true"></div>
   <div class="ambient ambient-smoke"></div><div class="ambient ambient-water"></div>
   <header class="topbar">
     <div class="brand-mark">S<span>✧</span>W</div>
@@ -67,11 +68,11 @@
   </main>
 
   <nav class="bottom-nav">
-    <button class="nav-item selected" data-tab="home"><span>⌂</span>Главная</button>
-    <button class="nav-item" data-tab="favorites"><span>☆</span>Избранное</button>
-    <button class="nav-item" data-tab="cart"><span>▱</span>Корзина <i id="cartBadge">0</i></button>
-    <button class="nav-item" data-tab="orders"><span>◷</span>Заказы</button>
-    <button class="nav-item" data-tab="profile"><span>◎</span>Профиль</button>
+    <button class="nav-item selected" data-tab="home"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Главная</button>
+    <button class="nav-item" data-tab="favorites"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg></span>Избранное</button>
+    <button class="nav-item" data-tab="cart"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>Корзина <i id="cartBadge">0</i></button>
+    <button class="nav-item" data-tab="orders"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span>Заказы</button>
+    <button class="nav-item" data-tab="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span>Профиль</button>
   </nav>
 
   <dialog id="checkoutDialog">
