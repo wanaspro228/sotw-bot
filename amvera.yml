@@ -1,0 +1,6 @@
+version: 1.0
+name: sotw-bot
+run:
+  persistenceMount: /data
+  containerPort: 8000
+  command: ["bash", "run.sh"]
