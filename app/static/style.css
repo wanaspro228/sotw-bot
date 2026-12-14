@@ -267,3 +267,23 @@ body,button,input{font-family:var(--font-ui)}
 .promo-entry small{display:block;margin-top:7px}
 .promo-success{color:#78dba5}.promo-error{color:#ff9a9a}
 .promo-discount strong{color:#78dba5}
+
+
+/* Hero quote */
+.hero-quote{
+  position:relative;
+  z-index:1;
+  max-width:340px;
+  margin:18px auto 24px;
+  padding:14px 18px;
+  border:1px solid rgba(151,205,225,.2);
+  border-radius:18px;
+  background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(83,166,196,.07));
+  color:var(--text, #eef7fa);
+  font-family:var(--font-display, Georgia,serif);
+  font-size:clamp(20px,5.2vw,25px);
+  font-style:italic;
+  line-height:1.2;
+  text-align:center;
+  box-shadow:0 12px 35px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.06);
+}
