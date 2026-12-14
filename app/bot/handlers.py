@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+from urllib.parse import urlparse
 
 from aiogram import Router, F
 from aiogram.filters import Command, CommandStart
@@ -9,12 +10,14 @@ from aiogram.types import (
     Message, CallbackQuery, InlineKeyboardMarkup,
     InlineKeyboardButton, WebAppInfo,
 )
+from sqlalchemy import select
+
 from app.config import settings
 from app.db import SessionLocal
 from app.models import Product, Order
 from app.schemas import OrderPayload
 from app.services import create_order
-from app.bot.states import AddProduct, Support
+from app.bot.states import AddProduct, EditProduct, Support
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -26,20 +29,18 @@ def is_admin(user_id: int) -> bool:
 
 def shop_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(
-            text="Открыть каталог",
-            web_app=WebAppInfo(url=settings.webapp_url),
-        )
+        InlineKeyboardButton(text="Открыть каталог", web_app=WebAppInfo(url=settings.webapp_url))
     ]])
 
 
 def welcome_text() -> str:
     return (
-        "Добро пожаловать в Smoke on the Water!\n\n"
-        "🛍 /start — открыть магазин и каталог.\n"
-        "🆘 /help — связаться с поддержкой.\n\n"
-        "В каталоге выберите товары, добавьте их в корзину и оформите заказ. "
-        "Статус заказа можно посмотреть в разделе «Мои заказы» внутри Mini App."
+        "Добро пожаловать в Smoke on the Water!\\n\\n"
+        "🛍 /start — открыть магазин и каталог.\\n"
+        "🆘 /help — связаться с поддержкой.\\n"
+        "🛠 /admin — управление товарами (только для администраторов).\\n\\n"
+        "Выберите товары в каталоге, добавьте их в корзину и оформите заказ. "
+        "Статус заказа можно посмотреть в разделе «Мои заказы»."
     )
 
 
@@ -47,16 +48,18 @@ def welcome_text() -> str:
 async def start(message: Message, state: FSMContext):
     await state.clear()
     text = welcome_text()
-    if settings.start_image_url:
+    image_url = settings.start_image_url.strip()
+    if image_url:
         try:
-            await message.answer_photo(
-                photo=settings.start_image_url,
-                caption=text,
-                reply_markup=shop_keyboard(),
-            )
+            parsed = urlparse(image_url)
+            if parsed.scheme not in {"https", "http"} or not parsed.netloc:
+                raise ValueError("START_IMAGE_URL must be an absolute HTTP(S) URL")
+            await message.answer_photo(photo=image_url, caption=text, reply_markup=shop_keyboard())
             return
         except Exception:
-            logger.exception("Could not send configured START_IMAGE_URL")
+            logger.exception("START_IMAGE_URL is set but Telegram could not send it; check public URL and image format")
+    else:
+        logger.warning("START_IMAGE_URL is empty; /start will be sent without an image")
     await message.answer(text, reply_markup=shop_keyboard())
 
 
@@ -64,8 +67,8 @@ async def start(message: Message, state: FSMContext):
 async def help_command(message: Message, state: FSMContext):
     await state.set_state(Support.waiting_question)
     await message.answer(
-        "🆘 Поддержка Smoke on the Water\n\n"
-        "Напишите вопрос следующим сообщением — он будет передан администраторам.\n"
+        "🆘 Поддержка Smoke on the Water\\n\\n"
+        "Напишите вопрос следующим сообщением — он будет передан администраторам.\\n"
         "Чтобы открыть магазин, используйте /start."
     )
 
@@ -73,10 +76,7 @@ async def help_command(message: Message, state: FSMContext):
 async def send_to_admins(message: Message, heading: str):
     user = message.from_user
     username = f"@{user.username}" if user.username else "без username"
-    text = (
-        f"{heading}\nID пользователя: {user.id}\n{username}\n\n"
-        f"{message.text or message.caption or ''}"
-    )
+    text = f"{heading}\\nID пользователя: {user.id}\\n{username}\\n\\n{message.text or message.caption or ''}"
     await message.bot.send_message(settings.admin_group_id, text)
 
 
@@ -94,21 +94,12 @@ async def webapp_order(message: Message):
         payload = OrderPayload.model_validate(raw)
         async with SessionLocal() as session:
             order, items = await create_order(session, message.from_user, payload)
-
-        lines = "\n".join(
-            f"• {item['name']} × {item['quantity']} — "
-            f"{item['price'] * item['quantity']} ₽"
-            for item in items
-        )
+        lines = "\\n".join(f"• {item['name']} × {item['quantity']} — {item['price'] * item['quantity']} ₽" for item in items)
         text = (
-            f"🛒 Заказ #{order.id}\n"
-            f"Клиент: {order.customer_name}\n"
-            f"Telegram ID: {order.telegram_user_id}\n"
-            f"Контакт: {order.contact}\n"
-            f"Адрес: {order.address}\n"
-            f"Время: {order.delivery_time}\n\n"
-            f"{lines}\n\nИтого: {order.total} ₽\n"
-            "Статус: ожидает подтверждения"
+            f"🛒 Заказ #{order.id}\\nКлиент: {order.customer_name}\\n"
+            f"Telegram ID: {order.telegram_user_id}\\nКонтакт: {order.contact}\\n"
+            f"Адрес: {order.address}\\nВремя: {order.delivery_time}\\n\\n"
+            f"{lines}\\n\\nИтого: {order.total} ₽\\nСтатус: ожидает подтверждения"
         )
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text="✅ Принять", callback_data=f"order:accept:{order.id}"),
@@ -126,83 +117,176 @@ async def order_status(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("Недостаточно прав", show_alert=True)
         return
-
     try:
         _, action, order_id_raw = callback.data.split(":", 2)
         if action not in {"accept", "reject", "delivered"} or not order_id_raw.isdigit():
-            raise ValueError("Invalid callback data")
+            raise ValueError
     except ValueError:
         await callback.answer("Некорректное действие", show_alert=True)
         return
-
     async with SessionLocal() as session:
         order = await session.get(Order, int(order_id_raw))
         if order is None:
             await callback.answer("Заказ не найден", show_alert=True)
             return
-
-        allowed = {
-            "accept": order.status == "pending",
-            "reject": order.status == "pending",
-            "delivered": order.status == "accepted",
-        }
+        allowed = {"accept": order.status == "pending", "reject": order.status == "pending", "delivered": order.status == "accepted"}
         if not allowed[action]:
             await callback.answer("Это действие уже недоступно", show_alert=True)
             return
-
-        order.status = {
-            "accept": "accepted",
-            "reject": "rejected",
-            "delivered": "closed",
-        }[action]
+        order.status = {"accept": "accepted", "reject": "rejected", "delivered": "closed"}[action]
         await session.commit()
         user_id = order.telegram_user_id
         new_status = order.status
-
     if action == "accept":
         customer_message = f"✅ Заказ #{order_id_raw} принят. Ожидайте доставку."
         next_keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(
-                text="🚚 Доставлено",
-                callback_data=f"order:delivered:{order_id_raw}",
-            )
+            InlineKeyboardButton(text="🚚 Доставлено", callback_data=f"order:delivered:{order_id_raw}")
         ]])
     elif action == "reject":
-        customer_message = f"❌ Заказ #{order_id_raw} отклонён."
-        next_keyboard = None
+        customer_message, next_keyboard = f"❌ Заказ #{order_id_raw} отклонён.", None
     else:
-        customer_message = f"📦 Заказ #{order_id_raw} доставлен и закрыт."
-        next_keyboard = None
-
+        customer_message, next_keyboard = f"📦 Заказ #{order_id_raw} доставлен и закрыт.", None
     try:
         await callback.bot.send_message(user_id, customer_message)
     except Exception:
         logger.exception("Could not notify customer for order %s", order_id_raw)
-
     if callback.message:
         await callback.message.edit_reply_markup(reply_markup=next_keyboard)
-    await callback.answer(
-        "Заказ закрыт" if new_status == "closed" else "Статус обновлён"
-    )
+    await callback.answer("Заказ закрыт" if new_status == "closed" else "Статус обновлён")
 
 
-@router.message(Command("add"))
-async def add_start(message: Message, state: FSMContext):
+# --- Admin product management ---
+def admin_menu() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="➕ Добавить товар", callback_data="admin:add")],
+        [InlineKeyboardButton(text="📦 Список товаров / изменить", callback_data="admin:list")],
+    ])
+
+
+async def show_admin_products(target: Message | CallbackQuery):
+    async with SessionLocal() as session:
+        products = (await session.scalars(select(Product).order_by(Product.id.desc()))).all()
+        rows = [[InlineKeyboardButton(text=f"✏️ #{p.id} {p.name[:35]} · {p.price} ₽", callback_data=f"admin:product:{p.id}") ] for p in products]
+    rows.append([InlineKeyboardButton(text="➕ Добавить товар", callback_data="admin:add")])
+    markup = InlineKeyboardMarkup(inline_keyboard=rows)
+    text = "📦 Товары каталога. Выберите товар для изменения:" if products else "Каталог пока пуст. Добавьте первый товар."
+    if isinstance(target, CallbackQuery):
+        if target.message:
+            await target.message.edit_text(text, reply_markup=markup)
+        await target.answer()
+    else:
+        await target.answer(text, reply_markup=markup)
+
+
+@router.message(Command("admin"))
+async def admin_command(message: Message, state: FSMContext):
+    await state.clear()
     if not is_admin(message.from_user.id):
-        await message.answer("Недостаточно прав.")
+        await message.answer("⛔ Команда доступна только администраторам.")
         return
+    await message.answer("🛠 Панель управления Smoke on the Water", reply_markup=admin_menu())
+
+
+@router.callback_query(F.data == "admin:list")
+async def admin_list_callback(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    await show_admin_products(callback)
+
+
+@router.callback_query(F.data == "admin:add")
+async def admin_add_callback(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
     await state.set_state(AddProduct.name)
-    await message.answer("Введите название товара:")
+    await callback.answer()
+    if callback.message: await callback.message.answer("Введите название нового товара:")
+
+
+@router.callback_query(F.data.startswith("admin:product:"))
+async def admin_product_callback(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw_id = callback.data.rsplit(":", 1)[-1]
+    if not raw_id.isdigit():
+        await callback.answer("Некорректный ID", show_alert=True); return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(raw_id))
+        if product is None:
+            await callback.answer("Товар не найден", show_alert=True); return
+        title = f"📦 {product.name}\\nЦена: {product.price} ₽\\nКатегория: {product.category}\\nКартинка: {product.image_url or 'не задана'}"
+    markup = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Название", callback_data=f"admin:edit:{raw_id}:name"), InlineKeyboardButton(text="Цена", callback_data=f"admin:edit:{raw_id}:price")],
+        [InlineKeyboardButton(text="Картинка", callback_data=f"admin:edit:{raw_id}:image_url"), InlineKeyboardButton(text="Категория", callback_data=f"admin:edit:{raw_id}:category")],
+        [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin:delete:{raw_id}")],
+        [InlineKeyboardButton(text="⬅️ К списку", callback_data="admin:list")],
+    ])
+    await callback.message.edit_text(title, reply_markup=markup)
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("admin:edit:"))
+async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    parts = callback.data.split(":")
+    if len(parts) != 4 or not parts[2].isdigit() or parts[3] not in {"name", "price", "image_url", "category"}:
+        await callback.answer("Некорректное действие", show_alert=True); return
+    product_id, field = int(parts[2]), parts[3]
+    async with SessionLocal() as session:
+        product = await session.get(Product, product_id)
+        if product is None:
+            await callback.answer("Товар не найден", show_alert=True); return
+    await state.set_state(EditProduct.value)
+    await state.update_data(product_id=product_id, field=field)
+    prompts = {
+        "name": "Отправьте новое название товара:",
+        "price": "Отправьте новую цену целым числом в рублях:",
+        "image_url": "Отправьте прямую публичную HTTPS-ссылку на изображение товара. Чтобы убрать картинку, отправьте -.",
+        "category": "Отправьте категорию: pod (Поды), ashka (Одноразки), juice (Жидкости).",
+    }
+    await callback.answer()
+    if callback.message: await callback.message.answer(prompts[field])
+
+
+@router.callback_query(F.data.startswith("admin:delete:"))
+async def admin_delete_callback(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw_id = callback.data.rsplit(":", 1)[-1]
+    if not raw_id.isdigit():
+        await callback.answer("Некорректный ID", show_alert=True); return
+    markup = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="Да, удалить", callback_data=f"admin:delete_confirm:{raw_id}"),
+        InlineKeyboardButton(text="Отмена", callback_data=f"admin:product:{raw_id}"),
+    ]])
+    await callback.message.edit_text(f"Удалить товар #{raw_id}? Это действие нельзя отменить.", reply_markup=markup)
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("admin:delete_confirm:"))
+async def admin_delete_confirm_callback(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True); return
+    raw_id = callback.data.rsplit(":", 1)[-1]
+    if not raw_id.isdigit():
+        await callback.answer("Некорректный ID", show_alert=True); return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(raw_id))
+        if product is None:
+            await callback.answer("Товар уже удалён", show_alert=True); return
+        await session.delete(product)
+        await session.commit()
+    await callback.answer("Товар удалён")
+    await show_admin_products(callback)
 
 
 @router.message(AddProduct.name, F.text)
 async def add_name(message: Message, state: FSMContext):
     name = message.text.strip()
     if not 2 <= len(name) <= 160:
-        await message.answer("Название должно содержать от 2 до 160 символов.")
-        return
-    await state.update_data(name=name)
-    await state.set_state(AddProduct.price)
+        await message.answer("Название должно содержать от 2 до 160 символов."); return
+    await state.update_data(name=name); await state.set_state(AddProduct.price)
     await message.answer("Введите цену в рублях (целое положительное число):")
 
 
@@ -210,38 +294,87 @@ async def add_name(message: Message, state: FSMContext):
 async def add_price(message: Message, state: FSMContext):
     raw = message.text.strip()
     if not raw.isdigit() or not 1 <= int(raw) <= 10_000_000:
-        await message.answer("Введите целое число от 1 до 10000000.")
-        return
-    await state.update_data(price=int(raw))
-    await state.set_state(AddProduct.category)
-    await message.answer("Категория: pod, juice или ashka")
+        await message.answer("Введите целое число от 1 до 10000000."); return
+    await state.update_data(price=int(raw)); await state.set_state(AddProduct.category)
+    await message.answer("Категория: pod — Поды, ashka — Одноразки, juice — Жидкости.")
 
 
 @router.message(AddProduct.category, F.text)
 async def add_category(message: Message, state: FSMContext):
-    category = message.text.strip().lower()
+    aliases = {"поды": "pod", "под": "pod", "одноразки": "ashka", "ашки": "ashka", "жидкости": "juice", "жидкость": "juice"}
+    category = aliases.get(message.text.strip().lower(), message.text.strip().lower())
     if category not in {"pod", "juice", "ashka"}:
-        await message.answer("Допустимые категории: pod, juice, ashka.")
-        return
-    await state.update_data(category=category)
-    await state.set_state(AddProduct.description)
+        await message.answer("Допустимые категории: pod, ashka, juice."); return
+    await state.update_data(category=category); await state.set_state(AddProduct.description)
     await message.answer("Введите описание товара (или отправьте -):")
 
 
 @router.message(AddProduct.description, F.text)
 async def add_description(message: Message, state: FSMContext):
     description = "" if message.text.strip() == "-" else message.text.strip()
+    await state.update_data(description=description[:2000]); await state.set_state(AddProduct.image_url)
+    await message.answer("Отправьте прямую публичную HTTPS-ссылку на картинку товара или - если без картинки.")
+
+
+@router.message(AddProduct.image_url, F.text)
+async def add_image_url(message: Message, state: FSMContext):
+    value = message.text.strip()
+    image_url = None if value == "-" else value
+    if image_url:
+        parsed = urlparse(image_url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            await message.answer("Нужна прямая HTTPS-ссылка на изображение (или -)."); return
     data = await state.get_data()
     async with SessionLocal() as session:
-        session.add(Product(
-            name=data["name"],
-            price=data["price"],
-            category=data["category"],
-            description=description[:2000],
-        ))
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_url=image_url))
         await session.commit()
     await state.clear()
-    await message.answer("✅ Товар добавлен в каталог.")
+    await message.answer("✅ Товар добавлен в каталог.", reply_markup=admin_menu())
+
+
+@router.message(EditProduct.value, F.text)
+async def edit_product_value(message: Message, state: FSMContext):
+    data = await state.get_data()
+    field, product_id = data.get("field"), data.get("product_id")
+    value = message.text.strip()
+    if field == "name":
+        if not 2 <= len(value) <= 160:
+            await message.answer("Название должно содержать от 2 до 160 символов."); return
+        parsed_value = value
+    elif field == "price":
+        if not value.isdigit() or not 1 <= int(value) <= 10_000_000:
+            await message.answer("Цена должна быть целым числом от 1 до 10000000."); return
+        parsed_value = int(value)
+    elif field == "image_url":
+        if value == "-": parsed_value = None
+        else:
+            parsed = urlparse(value)
+            if parsed.scheme != "https" or not parsed.netloc:
+                await message.answer("Нужна прямая публичная HTTPS-ссылка или - чтобы убрать картинку."); return
+            parsed_value = value
+    elif field == "category":
+        aliases = {"поды": "pod", "под": "pod", "одноразки": "ashka", "ашки": "ashka", "жидкости": "juice", "жидкость": "juice"}
+        parsed_value = aliases.get(value.lower(), value.lower())
+        if parsed_value not in {"pod", "ashka", "juice"}:
+            await message.answer("Категории: pod, ashka, juice."); return
+    else:
+        await state.clear(); await message.answer("Сессия редактирования завершена."); return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(product_id))
+        if product is None:
+            await state.clear(); await message.answer("Товар не найден."); return
+        setattr(product, field, parsed_value)
+        await session.commit()
+    await state.clear()
+    await message.answer("✅ Изменения сохранены. Обновите каталог в Mini App.", reply_markup=admin_menu())
+
+
+@router.message(Command("add"))
+async def add_command(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await message.answer("Недостаточно прав."); return
+    await state.set_state(AddProduct.name)
+    await message.answer("Введите название нового товара:")
 
 
 @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
@@ -251,16 +384,14 @@ async def relay_client_message(message: Message):
 
 @router.message(F.chat.id == settings.admin_group_id, F.reply_to_message, F.text)
 async def admin_reply(message: Message):
-    if not is_admin(message.from_user.id):
-        return
+    if not is_admin(message.from_user.id): return
     replied_text = message.reply_to_message.text or message.reply_to_message.caption or ""
-    match = re.search(r"(?:ID пользователя|Telegram ID):\s*(\d+)", replied_text)
+    match = re.search(r"(?:ID пользователя|Telegram ID):\\s*(\\d+)", replied_text)
     if not match:
-        await message.reply("Ответьте на сообщение бота, в котором указан ID пользователя.")
-        return
+        await message.reply("Ответьте на сообщение бота, в котором указан ID пользователя."); return
     user_id = int(match.group(1))
     try:
-        await message.bot.send_message(user_id, f"💬 Ответ поддержки:\n{message.text}")
+        await message.bot.send_message(user_id, f"💬 Ответ поддержки:\\n{message.text}")
         await message.reply("Ответ отправлен клиенту.")
     except Exception:
         logger.exception("Failed to send support reply to %s", user_id)
