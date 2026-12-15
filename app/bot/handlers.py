@@ -54,6 +54,9 @@ async def register_telegram_user(user):
         record.username = user.username
         record.first_name = user.first_name
         record.last_name = user.last_name
+        admin_record = await session.get(AdminUser, user.id)
+        if admin_record is not None:
+            admin_record.username = user.username
         await session.commit()
 
 
@@ -459,7 +462,7 @@ async def admin_product_callback(callback: CallbackQuery):
         product = await session.get(Product, int(raw_id))
         if product is None:
             await callback.answer("Товар не найден", show_alert=True); return
-        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nКартинка: {product.image_url or 'не задана'}"
+        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nКартинка: {'фото загружено' if product.image_file_id else product.image_url or 'не задана'}"
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Название", callback_data=f"admin:edit:{raw_id}:name"), InlineKeyboardButton(text="Цена", callback_data=f"admin:edit:{raw_id}:price")],
         [InlineKeyboardButton(text="Картинка", callback_data=f"admin:edit:{raw_id}:image_url"), InlineKeyboardButton(text="Категория", callback_data=f"admin:edit:{raw_id}:category")],
