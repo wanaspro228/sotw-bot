@@ -678,6 +678,7 @@ def admin_menu() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="📦 Товары по категориям", callback_data="cats:products")],
         [InlineKeyboardButton(text="🗂 Управление категориями", callback_data="cats:manage")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
+        [InlineKeyboardButton(text="👥 Администраторы", callback_data="admins:list")],
     ])
 
 def _category_keyboard(categories, prefix):
@@ -866,18 +867,30 @@ async def category_product_add_description(message: Message, state: FSMContext):
         await message.answer("Сначала выберите категорию кнопкой выше."); return
     description = "" if message.text.strip() == "-" else message.text.strip()[:2000]
     await state.update_data(description=description); await state.set_state(CategoryProductAdd.image_url)
-    await message.answer("Отправьте прямую HTTPS-ссылку на изображение или - без картинки:")
+    await message.answer("📸 Отправьте фотографию товара как фото или - без картинки:")
+
+@router.message(CategoryProductAdd.image_url, F.photo)
+async def category_product_add_photo(message: Message, state: FSMContext):
+    data = await state.get_data()
+    file_id = message.photo[-1].file_id
+    async with SessionLocal() as session:
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_file_id=file_id))
+        await session.commit()
+    await state.clear()
+    await message.answer_photo(file_id, caption="✅ Товар с фотографией добавлен.", reply_markup=admin_menu())
+
 
 @router.message(CategoryProductAdd.image_url, F.text)
-async def category_product_add_image(message: Message, state: FSMContext):
-    value = message.text.strip(); image_url = None if value == "-" else value
-    if image_url:
-        parsed = urlparse(image_url)
-        if parsed.scheme != "https" or not parsed.netloc: await message.answer("Нужна прямая HTTPS-ссылка или -."); return
+async def category_product_add_without_photo(message: Message, state: FSMContext):
+    if message.text.strip() != "-":
+        await message.answer("Отправьте фотографию как фото или - без картинки.")
+        return
     data = await state.get_data()
     async with SessionLocal() as session:
-        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_url=image_url)); await session.commit()
-    await state.clear(); await message.answer("✅ Товар добавлен в выбранную категорию.", reply_markup=admin_menu())
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"]))
+        await session.commit()
+    await state.clear()
+    await message.answer("✅ Товар добавлен без фотографии.", reply_markup=admin_menu())
 
 
 # --- Dynamic administrator management ---
