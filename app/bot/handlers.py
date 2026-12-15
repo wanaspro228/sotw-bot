@@ -673,11 +673,9 @@ async def add_category(message: Message, state: FSMContext):
 
 
 @router.message(AddProduct.description, F.text)
+@router.message(AddProduct.description, F.text)
 async def add_description(message: Message, state: FSMContext):
-    description = "" if message.text.strip() == "-" else message.text.strip()
-    await state.update_data(description=description[:2000]); await state.set_state(AddProduct.image_url)
-    await message.answer("📸 Отправьте изображение как документ PNG или WebP, чтобы сохранить прозрачность. Обычная отправка как фото сжимает изображение и убирает прозрачный фон. Если без фото — отправьте -.")
-
+    await message.answer("Выберите бренд кнопкой выше. Если бренда нет, добавьте его через /admin → Бренды.")
 
 @router.message(AddProduct.image_url, F.photo)
 async def add_product_photo(message: Message, state: FSMContext):
@@ -1133,13 +1131,9 @@ async def category_product_add_choose(callback: CallbackQuery, state: FSMContext
     await callback.message.answer("Выберите бренд товара:", reply_markup=_brand_keyboard(brands, "brand:add_product:"))
 
 @router.message(CategoryProductAdd.description, F.text)
+@router.message(CategoryProductAdd.description, F.text)
 async def category_product_add_description(message: Message, state: FSMContext):
-    data = await state.get_data()
-    if not data.get("category"):
-        await message.answer("Сначала выберите категорию кнопкой выше."); return
-    description = "" if message.text.strip() == "-" else message.text.strip()[:2000]
-    await state.update_data(description=description); await state.set_state(CategoryProductAdd.image_url)
-    await message.answer("📎 Отправьте изображение как файл PNG/WebP (через Скрепка → Файл), обычное фото тоже поддерживается. Для товара без картинки отправьте -.")
+    await message.answer("Выберите бренд кнопкой выше. Если бренда нет, нажмите «Без бренда».")
 
 @router.message(CategoryProductAdd.image_url, F.photo)
 async def category_product_add_photo(message: Message, state: FSMContext):
