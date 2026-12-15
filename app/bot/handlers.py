@@ -1110,7 +1110,7 @@ async def broadcast_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     if callback.message:
         await callback.message.answer(
-            "📣 Рассылка всем пользователям бота\\n\\n"
+            "📣 Рассылка всем пользователям бота\n\n"
             "Отправьте одним сообщением текст, фото, видео или другой материал. "
             "Перед отправкой бот покажет подтверждение. Для отмены используйте /cancel."
         )
@@ -1158,7 +1158,7 @@ async def broadcast_preview(message: Message, state: FSMContext):
         [InlineKeyboardButton(text="❌ Отмена", callback_data="broadcast:cancel")],
     ])
     await message.answer(
-        f"Предпросмотр рассылки подготовлен. Получателей сейчас: {recipient_count}.\\n"
+        f"Предпросмотр рассылки подготовлен. Получателей сейчас: {recipient_count}.\n"
         "Подтвердите отправку — сообщение будет скопировано в личный чат каждому пользователю, "
         "который запускал бота.",
         reply_markup=keyboard,
@@ -1208,7 +1208,6 @@ async def broadcast_confirm(callback: CallbackQuery, state: FSMContext):
     sent = 0
     failed = 0
     for user_id in user_ids:
-        delivered = False
         for attempt in range(2):
             try:
                 await callback.bot.copy_message(
@@ -1217,7 +1216,6 @@ async def broadcast_confirm(callback: CallbackQuery, state: FSMContext):
                     message_id=source_message_id,
                 )
                 sent += 1
-                delivered = True
                 break
             except Exception as exc:
                 # Telegram may temporarily throttle large broadcasts. Wait for the
@@ -1235,9 +1233,9 @@ async def broadcast_confirm(callback: CallbackQuery, state: FSMContext):
         await asyncio.sleep(0.05)
 
     report = (
-        "✅ Рассылка завершена.\\n\\n"
-        f"Успешно отправлено: {sent}\\n"
-        f"Не доставлено: {failed}\\n"
+        "✅ Рассылка завершена.\n\n"
+        f"Успешно отправлено: {sent}\n"
+        f"Не доставлено: {failed}\n"
         f"Всего пользователей в базе: {len(user_ids)}"
     )
     if callback.message:
