@@ -1031,7 +1031,7 @@ async def category_product_add_description(message: Message, state: FSMContext):
         await message.answer("Сначала выберите категорию кнопкой выше."); return
     description = "" if message.text.strip() == "-" else message.text.strip()[:2000]
     await state.update_data(description=description); await state.set_state(CategoryProductAdd.image_url)
-    await message.answer("📸 Отправьте фотографию товара как фото или - без картинки:")
+    await message.answer("📎 Отправьте изображение как файл PNG/WebP (через Скрепка → Файл), обычное фото тоже поддерживается. Для товара без картинки отправьте -.")
 
 @router.message(CategoryProductAdd.image_url, F.photo)
 async def category_product_add_photo(message: Message, state: FSMContext):
@@ -1042,6 +1042,24 @@ async def category_product_add_photo(message: Message, state: FSMContext):
         await session.commit()
     await state.clear()
     await message.answer_photo(file_id, caption="✅ Товар с фотографией добавлен.", reply_markup=admin_menu())
+
+
+@router.message(CategoryProductAdd.image_url, F.document)
+async def category_product_add_image_document(message: Message, state: FSMContext):
+    document = message.document
+    mime = (document.mime_type or "").lower()
+    if mime not in {"image/png", "image/webp"}:
+        await message.answer("Поддерживаются PNG и WebP. Отправьте изображение через Скрепка → Файл, либо обычным фото.")
+        return
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        session.add(Product(
+            name=data["name"], price=data["price"], category=data["category"],
+            description=data["description"], image_file_id=document.file_id, image_url=None
+        ))
+        await session.commit()
+    await state.clear()
+    await message.answer("✅ Изображение PNG/WebP сохранено как файл. Товар добавлен с прозрачностью.", reply_markup=admin_menu())
 
 
 @router.message(CategoryProductAdd.image_url, F.text)
