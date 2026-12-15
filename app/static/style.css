@@ -985,3 +985,27 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 @keyframes quoteFloat{from{transform:translateY(0) rotate(-8deg);opacity:.55}to{transform:translateY(-5px) rotate(9deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.hero-quote .quote-floater{animation:none!important}}
 .brand-mark svg{width:34px!important;height:34px!important}
+
+
+/* Compact quote card with a single-line slogan */
+.hero-quote{
+  width:fit-content!important;
+  max-width:min(320px,calc(100vw - 36px))!important;
+  margin-left:auto!important;margin-right:auto!important;
+  padding:12px 12px!important;
+  min-height:0!important;
+  white-space:nowrap!important;
+  font-size:clamp(13px,3.8vw,18px)!important;
+  line-height:1.2!important;
+}
+.hero-quote .quote-copy{
+  width:auto!important;
+  max-width:100%!important;
+  padding:7px 5px!important;
+  white-space:nowrap!important;
+  font-size:inherit!important;
+  letter-spacing:-.025em!important;
+}
+.hero-quote .quote-floater{font-size:10px!important}
+.hero-quote .f3,.hero-quote .f6{font-size:12px!important}
+.brand-mark svg{width:34px!important;height:34px!important}
