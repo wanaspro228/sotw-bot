@@ -958,14 +958,14 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 .hero-quote{
   position:relative!important;
   overflow:hidden!important;
-  padding:22px 18px!important;
+  padding:18px 18px!important;
   min-height:76px!important;
 }
 .hero-quote .quote-copy{
   position:relative!important;z-index:2!important;
   display:block!important;width:100%!important;
   text-align:center!important;
-  padding:2px 8px!important;
+  padding:9px 8px!important;
 }
 .hero-quote .quote-floater{
   position:absolute!important;z-index:1!important;
@@ -977,10 +977,10 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 }
 .hero-quote .f1{left:5%!important;top:5px!important;font-size:12px!important;animation-delay:-.4s!important}
 .hero-quote .f2{left:19%!important;bottom:5px!important;font-size:15px!important;animation-delay:-1.3s!important}
-.hero-quote .f3{left:34%!important;top:4px!important;font-size:23px!important;animation-delay:-.8s!important}
+.hero-quote .f3{left:34%!important;top:4px!important;font-size:14px!important;animation-delay:-.8s!important}
 .hero-quote .f4{right:34%!important;bottom:5px!important;font-size:12px!important;animation-delay:-1.8s!important}
 .hero-quote .f5{right:19%!important;top:5px!important;font-size:16px!important;animation-delay:-.6s!important}
-.hero-quote .f6{right:7%!important;bottom:6px!important;font-size:22px!important;animation-delay:-2.1s!important}
+.hero-quote .f6{right:7%!important;bottom:6px!important;font-size:14px!important;animation-delay:-2.1s!important}
 .hero-quote .f7{left:49%!important;top:3px!important;font-size:10px!important;animation-delay:-1.1s!important}
 @keyframes quoteFloat{from{transform:translateY(0) rotate(-8deg);opacity:.55}to{transform:translateY(-5px) rotate(9deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.hero-quote .quote-floater{animation:none!important}}
