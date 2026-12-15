@@ -1009,3 +1009,15 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 .hero-quote .quote-floater{font-size:10px!important}
 .hero-quote .f3,.hero-quote .f6{font-size:12px!important}
 .brand-mark svg{width:34px!important;height:34px!important}
+
+
+/* Slightly narrower quote card, with a touch more readable type */
+.hero-quote{
+  max-width:min(292px,calc(100vw - 42px))!important;
+  padding:10px 9px!important;
+  font-size:clamp(14px,4vw,17px)!important;
+}
+.hero-quote .quote-copy{
+  padding:7px 4px!important;
+  letter-spacing:-.03em!important;
+}
