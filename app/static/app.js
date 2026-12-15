@@ -73,7 +73,8 @@
         <button class="favorite ${fav?"on":""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav?"♥":"♡"}</button>
         ${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}
         </div><div class="product-info"><div class="product-name">${esc(p.name)}</div>
-        <div class="product-meta"><span>${esc(p.category_name||p.category||"")}</span>${p.brand?`<span>${esc(p.brand)}</span>`:""}</div>
+        <div class="product-brand">${esc(p.brand||"Бренд не указан")}</div>
+        <div class="product-category">${esc(p.category_name||p.category||"")}</div>
         <div class="product-buy-row"><div class="product-price">${money(p.price)}</div>
         <button class="add-btn" data-add="${p.id}" type="button" aria-label="В корзину">В корзину</button></div>
         </div></article>`;
@@ -84,8 +85,8 @@
     const dialog=$("productDialog"),root=$("productDetailContent");if(!dialog||!root)return;
     const img=imageUrl(p.image_url);
     root.innerHTML=`<div class="detail-image">${img?`<img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}</div>
-      <div class="detail-copy"><h2>${esc(p.name)}</h2>${p.brand?`<div class="detail-brand">${esc(p.brand)}</div>`:""}
-      <div class="detail-description">${esc(p.details||"Описание пока не добавлено.")}</div>
+      <div class="detail-copy"><h2>${esc(p.name)}</h2><div class="detail-brand">${esc(p.brand||"Бренд не указан")}</div>
+      <div class="detail-description"><div class="detail-description-title">Подробное описание</div>${esc(p.details||"Подробное описание пока не добавлено.")}</div>
       <div class="detail-bottom"><strong>${money(p.price)}</strong><button class="primary-btn" type="button" data-detail-add="${p.id}">В корзину</button></div></div>`;
     dialog.showModal();
   }
