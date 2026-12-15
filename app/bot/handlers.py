@@ -1109,7 +1109,7 @@ async def broadcast_command(message: Message, state: FSMContext):
         return
     await state.set_state(Broadcast.waiting_message)
     await message.answer(
-        "📣 Рассылка всем пользователям бота\\n\\n"
+        "📣 Рассылка всем пользователям бота\n\n"
         "Отправьте одним сообщением текст, фото, видео или другой материал. "
         "Перед отправкой бот покажет подтверждение. Для отмены используйте /cancel."
     )
