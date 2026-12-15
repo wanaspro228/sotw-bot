@@ -654,15 +654,17 @@ async def add_price(message: Message, state: FSMContext):
     if not raw.isdigit() or not 1 <= int(raw) <= 10_000_000:
         await message.answer("Введите целое число от 1 до 10000000."); return
     await state.update_data(price=int(raw)); await state.set_state(AddProduct.category)
-    await message.answer("Категория: pod — Поды, ashka — Одноразки, juice — Жидкости.")
+    await message.answer("Введите название или ключ категории (например, Поды):")
 
 
 @router.message(AddProduct.category, F.text)
 async def add_category(message: Message, state: FSMContext):
-    aliases = {"поды": "pod", "под": "pod", "одноразки": "ashka", "ашки": "ashka", "жидкости": "juice", "жидкость": "juice"}
-    category = aliases.get(message.text.strip().lower(), message.text.strip().lower())
-    if category not in {"pod", "juice", "ashka"}:
-        await message.answer("Допустимые категории: pod, ashka, juice."); return
+    raw_category = message.text.strip()
+    async with SessionLocal() as session:
+        category_row = await session.scalar(select(Category).where((Category.key == raw_category.lower()) | (Category.name.ilike(raw_category))))
+    if category_row is None:
+        await message.answer("Категория не найдена. Сначала добавьте её в /admin → Управление категориями."); return
+    category = category_row.key
     async with SessionLocal() as session:
         brands = (await session.scalars(select(Brand).order_by(Brand.name))).all()
     await state.update_data(category=category); await state.set_state(AddProduct.description)
