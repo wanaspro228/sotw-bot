@@ -47,3 +47,10 @@ class AdminManagement(StatesGroup):
 
 class Broadcast(StatesGroup):
     waiting_message = State()
+
+
+class PersonalPromoAdmin(StatesGroup):
+    code = State()
+    discount = State()
+    limit = State()
+    user = State()
