@@ -562,7 +562,8 @@ async def admin_product_callback(callback: CallbackQuery):
         product = await session.get(Product, int(raw_id))
         if product is None:
             await callback.answer("Товар не найден", show_alert=True); return
-        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nОписание: {product.description or 'не задано'}\nКартинка: {'фото загружено' if product.image_file_id else product.image_url or 'не задана'}"
+        category = await session.scalar(select(Category).where(Category.key == product.category))
+        title = f"📦 {product.name}\nКатегория: {category.name if category else product.category}\nБренд: {product.description or 'не задан'}\nЦена: {product.price} ₽\nКартинка: {'фото загружено' if product.image_file_id else product.image_url or 'не задана'}"
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Название", callback_data=f"admin:edit:{raw_id}:name"), InlineKeyboardButton(text="Цена", callback_data=f"admin:edit:{raw_id}:price")],
         [InlineKeyboardButton(text="Бренд", callback_data=f"admin:edit:{raw_id}:description")],
