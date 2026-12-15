@@ -1127,3 +1127,22 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 .product[role="button"]{cursor:pointer}
 .product[role="button"]:focus-visible{outline:2px solid #a9ddf5;outline-offset:3px}
 @media(max-width:420px){.product-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:18px}.detail-image{height:clamp(220px,48vh,340px)}.detail-copy{padding:16px 15px}.detail-copy h2{font-size:20px}}
+
+/* Final quote strip: 1.5x lower, larger slogan, no decorative symbols */
+.hero-quote{
+  height:31px!important;
+  min-height:31px!important;
+  padding:2px 12px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+.hero-quote .quote-copy{
+  font-size:clamp(15px,4.4vw,18px)!important;
+  line-height:1!important;
+  padding:0!important;
+  margin:0!important;
+}
+.hero-quote .quote-floater{display:none!important}
