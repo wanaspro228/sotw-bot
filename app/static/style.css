@@ -1029,3 +1029,24 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 
 /* Slightly reduce the tree emoji while preserving the logo frame */
 .brand-mark.tree-emoji{font-size:31px!important;}
+
+
+/* Narrow the quote panel by 8px and keep sparkles separated from each other and the slogan */
+.hero-quote{
+  max-width:min(284px,calc(100vw - 50px))!important;
+}
+.hero-quote .quote-floater{
+  font-size:9px!important;
+  animation:quoteFloatSafe 3.2s ease-in-out infinite alternate!important;
+}
+.hero-quote .f1{left:5%!important;right:auto!important;top:4px!important;bottom:auto!important}
+.hero-quote .f2{left:23%!important;right:auto!important;top:auto!important;bottom:4px!important}
+.hero-quote .f3{left:40%!important;right:auto!important;top:4px!important;bottom:auto!important}
+.hero-quote .f4{left:auto!important;right:40%!important;top:auto!important;bottom:4px!important}
+.hero-quote .f5{left:auto!important;right:23%!important;top:4px!important;bottom:auto!important}
+.hero-quote .f6{left:auto!important;right:5%!important;top:auto!important;bottom:4px!important}
+.hero-quote .f7{display:none!important}
+@keyframes quoteFloatSafe{
+  from{transform:translateY(0);opacity:.6}
+  to{transform:translateY(-2px);opacity:1}
+}
