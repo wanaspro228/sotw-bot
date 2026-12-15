@@ -1050,3 +1050,19 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
   from{transform:translateY(0);opacity:.6}
   to{transform:translateY(-2px);opacity:1}
 }
+
+
+/* Set the quote panel to 228px while keeping the slogan on one line */
+.hero-quote{
+  width:228px!important;
+  max-width:calc(100vw - 32px)!important;
+  box-sizing:border-box!important;
+  padding-left:8px!important;
+  padding-right:8px!important;
+  font-size:clamp(12px,3.7vw,15px)!important;
+}
+.hero-quote .quote-copy{
+  font-size:inherit!important;
+  padding-left:2px!important;
+  padding-right:2px!important;
+}
