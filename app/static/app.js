@@ -85,6 +85,7 @@
     const root=$("categoryNav"); if(!root)return;
     root.innerHTML = '<button class="category ' + (state.category==="all"?"active":"") + '" data-category="all">Все товары</button>' +
       state.categories.map(c => '<button class="category ' + (state.category===c.key?"active":"") + '" data-category="' + esc(c.key) + '">' + esc(c.name) + '</button>').join("");
+    const select=$("categoryFilter"); if(select)select.value=state.category;
   }
   function renderSearchFilters() {
     const categorySelect=$("categoryFilter"), brandSelect=$("brandFilter");
