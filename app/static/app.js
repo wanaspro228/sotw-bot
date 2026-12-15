@@ -69,7 +69,7 @@
     if($("productCount"))$("productCount").textContent=`${products.length} позиций`;
     root.innerHTML=products.length?products.map(p=>{
       const img=imageUrl(p.image_url),fav=state.favorites.has(p.id);
-      return `<article class="product"><div class="product-art">
+      return `<article class="product" data-product="${p.id}" tabindex="0" role="button" aria-label="Подробнее о ${esc(p.name)}"><div class="product-art">
         <button class="favorite ${fav?"on":""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav?"♥":"♡"}</button>
         ${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}
         </div><div class="product-info"><div class="product-name">${esc(p.name)}</div>
@@ -79,6 +79,15 @@
         </div></article>`;
     }).join(""):'<div class="empty">Здесь пока ничего нет</div>';
     updateBadge();
+  }
+  function openProductDetail(p) {
+    const dialog=$("productDialog"),root=$("productDetailContent");if(!dialog||!root)return;
+    const img=imageUrl(p.image_url);
+    root.innerHTML=`<div class="detail-image">${img?`<img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}</div>
+      <div class="detail-copy"><h2>${esc(p.name)}</h2>${p.brand?`<div class="detail-brand">${esc(p.brand)}</div>`:""}
+      <div class="detail-description">${esc(p.details||"Описание пока не добавлено.")}</div>
+      <div class="detail-bottom"><strong>${money(p.price)}</strong><button class="primary-btn" type="button" data-detail-add="${p.id}">В корзину</button></div></div>`;
+    dialog.showModal();
   }
   function updateBadge() { if($("cartBadge"))$("cartBadge").textContent=count(); }
   function renderCategories() {
@@ -183,12 +192,21 @@
   }
 
   $("products")?.addEventListener("click",e=>{
-    const add=e.target.closest("[data-add]"),fav=e.target.closest("[data-fav]");
+    const add=e.target.closest("[data-add]"),fav=e.target.closest("[data-fav]"),card=e.target.closest("[data-product]");
     if(add){const id=Number(add.dataset.add);if(!state.products.some(p=>p.id===id))return;
       const next=(state.cart.get(id)||0)+1;if(next>50)return toast("Максимум 50 единиц товара");
       state.cart.set(id,next);persist();renderProducts();toast("Добавлено в корзину");
     } else if(fav){const id=Number(fav.dataset.fav);state.favorites.has(id)?state.favorites.delete(id):state.favorites.add(id);persist();renderProducts();}
+    else if(card){const product=state.products.find(p=>p.id===Number(card.dataset.product));if(product)openProductDetail(product);}
   });
+  $("productDetailContent")?.addEventListener("click",e=>{
+    const button=e.target.closest("[data-detail-add]");if(!button)return;
+    const id=Number(button.dataset.detailAdd);if(!state.products.some(p=>p.id===id))return;
+    const next=(state.cart.get(id)||0)+1;if(next>50)return toast("Максимум 50 единиц товара");
+    state.cart.set(id,next);persist();renderProducts();renderCart();$("productDialog")?.close();toast("Добавлено в корзину");
+  });
+  $("closeProductDialog")?.addEventListener("click",()=>$("productDialog")?.close());
+  $("productDialog")?.addEventListener("click",e=>{if(e.target===$("productDialog"))$("productDialog").close();});
   $("cartItems")?.addEventListener("click",e=>{
     if(e.target.closest("[data-back-shop]"))return setTab("home");
     const inc=e.target.closest("[data-qty-inc]"),dec=e.target.closest("[data-qty-dec]"),remove=e.target.closest("[data-remove]");
