@@ -1151,3 +1151,17 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 /* Quote panel contains text only: remove any remaining decorative pseudo-elements */
 .hero-quote::before,.hero-quote::after,
 .hero-quote .quote-floater,.hero-quote .quote-garland{display:none!important;content:none!important}
+
+
+/* Product details: smaller preview image, clear brand row under the title */
+.detail-image{height:clamp(150px,30vh,220px)!important;min-height:150px!important}
+.detail-image img{padding:12px!important;box-sizing:border-box!important}
+.detail-copy{padding:16px 18px 14px!important;min-height:0!important}
+.detail-brand{display:block!important;margin:0 0 12px!important;color:#a8d7e9!important;font-size:14px!important;font-weight:700!important}
+.detail-description{margin:0!important}
+.detail-description-title{margin:0 0 7px!important;color:#f0f6f9!important;font-size:13px!important;font-weight:750!important;letter-spacing:.01em!important}
+.detail-bottom{position:sticky!important;bottom:0!important;z-index:4!important;margin-top:18px!important;padding:12px 0 4px!important;background:linear-gradient(180deg,rgba(18,33,43,.94),#12212b 28%)!important}
+.product-info .product-name{margin-bottom:3px!important}
+.product-brand{display:block!important;min-height:16px!important;margin:0 0 3px!important;color:#a8d7e9!important;font-size:12px!important;font-weight:700!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+.product-category{display:block!important;margin:0 0 7px!important;color:#aebdc6!important;font-size:11px!important;line-height:1.25!important}
+@media(max-width:420px){.detail-image{height:155px!important;min-height:155px!important}.detail-copy{padding:14px 14px 12px!important}}

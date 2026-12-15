@@ -6,6 +6,7 @@ class AddProduct(StatesGroup):
     price = State()
     category = State()
     description = State()
+    details = State()
     image_url = State()
 
 
@@ -30,6 +31,7 @@ class CategoryProductAdd(StatesGroup):
     name = State()
     price = State()
     description = State()
+    details = State()
     image_url = State()
 
 

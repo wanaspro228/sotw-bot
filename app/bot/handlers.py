@@ -678,6 +678,16 @@ async def add_category(message: Message, state: FSMContext):
 async def add_description(message: Message, state: FSMContext):
     await message.answer("Выберите бренд кнопкой выше. Если бренда нет, добавьте его через /admin → Бренды.")
 
+@router.message(AddProduct.details, F.text)
+async def add_product_details(message: Message, state: FSMContext):
+    value = message.text.strip()
+    if len(value) > 4000:
+        await message.answer("Подробное описание не должно превышать 4000 символов."); return
+    await state.update_data(details="" if value == "-" else value)
+    await state.set_state(AddProduct.image_url)
+    await message.answer("📎 Теперь отправьте изображение как PNG/WebP-файл или обычное фото. Для товара без картинки отправьте -.")
+
+
 @router.message(AddProduct.image_url, F.photo)
 async def add_product_photo(message: Message, state: FSMContext):
     file_id = message.photo[-1].file_id
@@ -685,7 +695,7 @@ async def add_product_photo(message: Message, state: FSMContext):
     async with SessionLocal() as session:
         session.add(Product(
             name=data["name"], price=data["price"], category=data["category"],
-            description=data["description"], image_file_id=file_id, image_url=None
+            description=data["description"], details=data.get("details", ""), image_file_id=file_id, image_url=None
         ))
         await session.commit()
     await state.clear()
@@ -703,7 +713,7 @@ async def add_product_image_document(message: Message, state: FSMContext):
     async with SessionLocal() as session:
         session.add(Product(
             name=data["name"], price=data["price"], category=data["category"],
-            description=data["description"], image_file_id=document.file_id, image_url=None
+            description=data["description"], details=data.get("details", ""), image_file_id=document.file_id, image_url=None
         ))
         await session.commit()
     await state.clear()
@@ -719,7 +729,7 @@ async def add_product_without_photo(message: Message, state: FSMContext):
     async with SessionLocal() as session:
         session.add(Product(
             name=data["name"], price=data["price"], category=data["category"],
-            description=data["description"], image_url=None, image_file_id=None
+            description=data["description"], details=data.get("details", ""), image_url=None, image_file_id=None
         ))
         await session.commit()
     await state.clear()
@@ -916,9 +926,9 @@ async def brand_select_for_new_product(callback: CallbackQuery, state: FSMContex
     if current_state not in {AddProduct.description.state, CategoryProductAdd.description.state}:
         await callback.answer("Этап добавления товара завершён", show_alert=True); return
     await state.update_data(description=brand_name)
-    await state.set_state(AddProduct.image_url if current_state == AddProduct.description.state else CategoryProductAdd.image_url)
+    await state.set_state(AddProduct.details if current_state == AddProduct.description.state else CategoryProductAdd.details)
     await callback.answer("Бренд выбран" if brand_name else "Товар без бренда")
-    await callback.message.answer("📎 Отправьте изображение как PNG/WebP-файл или обычное фото. Для товара без картинки отправьте -.")
+    await callback.message.answer("📝 Отправьте подробное описание товара (до 4000 символов). Если описания нет, отправьте -:")
 
 # Dynamic category administration
 def admin_menu() -> InlineKeyboardMarkup:
@@ -1119,12 +1129,22 @@ async def category_product_add_choose(callback: CallbackQuery, state: FSMContext
 async def category_product_add_description(message: Message, state: FSMContext):
     await message.answer("Выберите бренд кнопкой выше. Если бренда нет, нажмите «Без бренда».")
 
+@router.message(CategoryProductAdd.details, F.text)
+async def category_product_add_details(message: Message, state: FSMContext):
+    value = message.text.strip()
+    if len(value) > 4000:
+        await message.answer("Подробное описание не должно превышать 4000 символов."); return
+    await state.update_data(details="" if value == "-" else value)
+    await state.set_state(CategoryProductAdd.image_url)
+    await message.answer("📎 Теперь отправьте изображение как PNG/WebP-файл или обычное фото. Для товара без картинки отправьте -.")
+
+
 @router.message(CategoryProductAdd.image_url, F.photo)
 async def category_product_add_photo(message: Message, state: FSMContext):
     data = await state.get_data()
     file_id = message.photo[-1].file_id
     async with SessionLocal() as session:
-        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_file_id=file_id))
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], details=data.get("details", ""), image_file_id=file_id))
         await session.commit()
     await state.clear()
     await message.answer_photo(file_id, caption="✅ Товар с фотографией добавлен.", reply_markup=admin_menu())
@@ -1141,7 +1161,7 @@ async def category_product_add_image_document(message: Message, state: FSMContex
     async with SessionLocal() as session:
         session.add(Product(
             name=data["name"], price=data["price"], category=data["category"],
-            description=data["description"], image_file_id=document.file_id, image_url=None
+            description=data["description"], details=data.get("details", ""), image_file_id=document.file_id, image_url=None
         ))
         await session.commit()
     await state.clear()
@@ -1155,7 +1175,7 @@ async def category_product_add_without_photo(message: Message, state: FSMContext
         return
     data = await state.get_data()
     async with SessionLocal() as session:
-        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"]))
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], details=data.get("details", "")))
         await session.commit()
     await state.clear()
     await message.answer("✅ Товар добавлен без фотографии.", reply_markup=admin_menu())
