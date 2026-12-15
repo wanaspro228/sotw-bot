@@ -19,7 +19,7 @@ from app.models import Product, Order, PromoCode, Category, TelegramUser, AdminU
 from app.schemas import OrderPayload
 from app.services import create_order
 from app.delivery_schedule import refresh_daily_delivery_schedule
-from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule, AdminManagement, Broadcast
+from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule, AdminManagement, Broadcast, PersonalPromoAdmin
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -106,7 +106,9 @@ async def webapp_order(message: Message):
             f"🛒 Заказ #{order.id}\nКлиент: {order.customer_name}\n"
             f"Telegram ID: {order.telegram_user_id}\nКонтакт: {order.contact}\n"
             f"Адрес: {order.address}\nЖелаемая дата: {order.delivery_time}\n\n"
-            f"{lines}\n\nИтого: {order.total} ₽\nСтатус: ожидает подтверждения"
+            f"{lines}\n\nСумма: {order.subtotal} ₽\n"
+            f"Промокод: {order.promo_code or 'не использован'}\n"
+            f"Скидка: {order.discount_amount} ₽\nИтого: {order.total} ₽\nСтатус: ожидает подтверждения"
         )
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text="✅ Принять", callback_data=f"order:accept:{order.id}"),
@@ -318,10 +320,11 @@ async def promo_list(callback: CallbackQuery):
     async with SessionLocal() as session:
         promos = (await session.scalars(select(PromoCode).order_by(PromoCode.id.desc()))).all()
         rows = [[InlineKeyboardButton(
-            text=f"{p.code} · -{p.discount_percent}% · {p.uses}/{p.max_uses if p.max_uses is not None else '∞'}",
+            text=f"{p.code} · -{p.discount_percent}% · {p.uses}/{p.max_uses if p.max_uses is not None else '∞'}" + (f" · ID {p.assigned_user_id}" if p.assigned_user_id else " · общий"),
             callback_data=f"promo:toggle:{p.id}"
         )] for p in promos]
-    rows.append([InlineKeyboardButton(text="➕ Создать промокод", callback_data="promo:add")])
+    rows.append([InlineKeyboardButton(text="➕ Создать общий промокод", callback_data="promo:add")])
+    rows.append([InlineKeyboardButton(text="👤 Создать личный промокод", callback_data="promo:personal:add")])
     rows.append([InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")])
     await callback.message.edit_text("🎟 Промокоды. Нажмите на код, чтобы включить/отключить его:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
     await callback.answer()
@@ -361,8 +364,9 @@ async def promo_toggle(callback: CallbackQuery):
 async def promo_list_refresh(callback: CallbackQuery):
     async with SessionLocal() as session:
         promos = (await session.scalars(select(PromoCode).order_by(PromoCode.id.desc()))).all()
-        rows = [[InlineKeyboardButton(text=f"{p.code} · -{p.discount_percent}% · {'активен' if p.active else 'выключен'} · {p.uses}/{p.max_uses if p.max_uses is not None else '∞'}", callback_data=f"promo:toggle:{p.id}")] for p in promos]
-    rows.append([InlineKeyboardButton(text="➕ Создать промокод", callback_data="promo:add")])
+        rows = [[InlineKeyboardButton(text=f"{p.code} · -{p.discount_percent}% · {'активен' if p.active else 'выключен'} · {p.uses}/{p.max_uses if p.max_uses is not None else '∞'}" + (f" · ID {p.assigned_user_id}" if p.assigned_user_id else " · общий"), callback_data=f"promo:toggle:{p.id}")] for p in promos]
+    rows.append([InlineKeyboardButton(text="➕ Создать общий промокод", callback_data="promo:add")])
+    rows.append([InlineKeyboardButton(text="👤 Создать личный промокод", callback_data="promo:personal:add")])
     rows.append([InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")])
     if callback.message:
         await callback.message.edit_text("🎟 Промокоды. Нажмите на код, чтобы включить/отключить его:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
@@ -400,6 +404,100 @@ async def promo_limit_input(message: Message, state: FSMContext):
         await session.commit()
     await state.clear()
     await message.answer(f"✅ Промокод {data['code']} создан: скидка {data['discount']}%, лимит {'без ограничений' if int(raw) == 0 else raw}.", reply_markup=admin_menu())
+
+
+
+
+@router.callback_query(F.data == "promo:personal:add")
+async def personal_promo_add(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    await state.set_state(PersonalPromoAdmin.code)
+    await callback.answer()
+    await callback.message.answer("Введите личный код (латиница/цифры, 3–32 символа):")
+
+
+@router.message(PersonalPromoAdmin.code, F.text)
+async def personal_promo_code(message: Message, state: FSMContext):
+    code = message.text.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9_-]{3,32}", code):
+        await message.answer("Код: от 3 до 32 символов, только латиница, цифры, _ или -.")
+        return
+    async with SessionLocal() as session:
+        exists = await session.scalar(select(PromoCode.id).where(PromoCode.code == code))
+    if exists:
+        await message.answer("Такой промокод уже существует. Введите другой:")
+        return
+    await state.update_data(code=code)
+    await state.set_state(PersonalPromoAdmin.discount)
+    await message.answer("Укажите скидку в процентах (1–90):")
+
+
+@router.message(PersonalPromoAdmin.discount, F.text)
+async def personal_promo_discount(message: Message, state: FSMContext):
+    raw = message.text.strip()
+    if not raw.isdigit() or not 1 <= int(raw) <= 90:
+        await message.answer("Введите целое число от 1 до 90.")
+        return
+    await state.update_data(discount=int(raw))
+    await state.set_state(PersonalPromoAdmin.limit)
+    await message.answer("Лимит применений этим пользователем: число или 0 — без ограничений.")
+
+
+@router.message(PersonalPromoAdmin.limit, F.text)
+async def personal_promo_limit(message: Message, state: FSMContext):
+    raw = message.text.strip()
+    if not raw.isdigit() or int(raw) > 1000000:
+        await message.answer("Введите число от 0 до 1000000.")
+        return
+    await state.update_data(limit=int(raw))
+    await state.set_state(PersonalPromoAdmin.user)
+    await message.answer("Кому выдать промокод? Отправьте Telegram ID или @username. Пользователь должен хотя бы раз запустить бота через /start.")
+
+
+@router.message(PersonalPromoAdmin.user, F.text)
+async def personal_promo_assign(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    raw = message.text.strip()
+    async with SessionLocal() as session:
+        if raw.isdigit():
+            recipient = await session.get(TelegramUser, int(raw))
+        else:
+            username = raw.removeprefix("@").strip().lower()
+            recipient = await session.scalar(select(TelegramUser).where(func.lower(TelegramUser.username) == username))
+        if recipient is None:
+            await message.answer("Пользователь не найден. Попросите его открыть бота и отправить /start, затем повторите.")
+            return
+        data = await state.get_data()
+        session.add(PromoCode(
+            code=data["code"], discount_percent=data["discount"],
+            max_uses=data["limit"] or None, uses=0, active=True,
+            assigned_user_id=recipient.telegram_user_id,
+        ))
+        await session.commit()
+        recipient_id = recipient.telegram_user_id
+        recipient_name = f"@{recipient.username}" if recipient.username else str(recipient_id)
+    await state.clear()
+    try:
+        await message.bot.send_message(
+            recipient_id,
+            f"🎁 Вам выдан личный промокод: {data['code']}\n"
+            f"Скидка: {data['discount']}%\n"
+            f"Лимит использований: {data['limit'] or 'без ограничений'}\n"
+            "Введите его в корзине магазина."
+        )
+        delivery_note = "Пользователю отправлено личное сообщение."
+    except Exception:
+        delivery_note = "Не удалось написать пользователю в личку — он сможет применить код, когда откроет бота."
+        logger.info("Could not deliver personal promo %s to Telegram user %s", data["code"], recipient_id, exc_info=True)
+    await message.answer(
+        f"✅ Личный промокод {data['code']} создан для {recipient_name}. "
+        f"Скидка {data['discount']}%, лимит: {data['limit'] or 'без ограничений'}.\n{delivery_note}",
+        reply_markup=admin_menu(),
+    )
 
 
 # --- Admin product management ---

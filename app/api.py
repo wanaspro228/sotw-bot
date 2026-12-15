@@ -76,6 +76,8 @@ async def validate_promo(payload: dict, user: dict = Depends(require_telegram_us
     promo = await session.scalar(select(PromoCode).where(PromoCode.code == code, PromoCode.active.is_(True)))
     if promo is None or (promo.max_uses is not None and promo.uses >= promo.max_uses):
         raise HTTPException(status_code=400, detail="Промокод недействителен или лимит использований исчерпан")
+    if promo.assigned_user_id is not None and promo.assigned_user_id != user["id"]:
+        raise HTTPException(status_code=400, detail="Этот промокод выдан другому пользователю")
     return {"code": promo.code, "discount_percent": promo.discount_percent}
 
 
@@ -105,7 +107,11 @@ async def submit_order(
         f"Адрес: {order.address}\n"
         f"Желаемая дата: {order.delivery_time}\n"
         f"🚚 Ориентировочное время: {delivery_window(order.delivery_time)}\n\n"
-        f"{lines}\n\nИтого: {order.total} ₽\n"
+        f"{lines}\n\n"
+        f"Сумма: {order.subtotal} ₽\n"
+        f"Промокод: {order.promo_code or 'не использован'}\n"
+        f"Скидка: {order.discount_amount} ₽\n"
+        f"Итого: {order.total} ₽\n"
         "Статус: ожидает подтверждения"
     )
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[

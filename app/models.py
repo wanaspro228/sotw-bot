@@ -43,6 +43,7 @@ class PromoCode(Base):
     max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)
     uses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    assigned_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
 
 
 class Category(Base):

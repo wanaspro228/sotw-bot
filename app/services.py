@@ -42,6 +42,9 @@ async def init_db(engine):
         from sqlalchemy import inspect, text
         columns = await conn.run_sync(lambda c: {x["name"] for x in inspect(c).get_columns("orders")})
         product_columns = await conn.run_sync(lambda c: {x["name"] for x in inspect(c).get_columns("products")})
+        promo_columns = await conn.run_sync(lambda c: {x["name"] for x in inspect(c).get_columns("promo_codes")})
+        if "assigned_user_id" not in promo_columns:
+            await conn.execute(text("ALTER TABLE promo_codes ADD COLUMN assigned_user_id INTEGER"))
         if "image_file_id" not in product_columns:
             await conn.execute(text("ALTER TABLE products ADD COLUMN image_file_id VARCHAR(512)"))
         for name, ddl in (("subtotal", "INTEGER NOT NULL DEFAULT 0"), ("discount_amount", "INTEGER NOT NULL DEFAULT 0"), ("promo_code", "VARCHAR(32)"), ("reschedule_requested_date", "VARCHAR(10)")):
@@ -120,6 +123,8 @@ async def create_order(
         promo = await session.scalar(select(PromoCode).where(PromoCode.code == promo_code, PromoCode.active.is_(True)))
         if promo is None:
             raise ValueError("Промокод не найден или отключён")
+        if promo.assigned_user_id is not None and promo.assigned_user_id != user.id:
+            raise ValueError("Этот промокод выдан другому пользователю")
         if promo.max_uses is not None and promo.uses >= promo.max_uses:
             raise ValueError("Лимит использований промокода исчерпан")
         discount_amount = total * promo.discount_percent // 100
