@@ -1066,3 +1066,46 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
   padding-left:2px!important;
   padding-right:2px!important;
 }
+
+
+/* Full-width, low-profile quote strip */
+.hero-quote{
+  width:100%!important;
+  max-width:none!important;
+  min-height:0!important;
+  height:46px!important;
+  box-sizing:border-box!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  padding:4px 28px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  font-size:clamp(13px,3.8vw,16px)!important;
+  line-height:1!important;
+  border-radius:12px!important;
+}
+.hero-quote .quote-copy{
+  width:auto!important;
+  max-width:100%!important;
+  padding:0!important;
+  margin:0!important;
+  line-height:1.15!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  font-size:inherit!important;
+  letter-spacing:-.025em!important;
+}
+.hero-quote .quote-floater{
+  display:block!important;
+  font-size:11px!important;
+  animation:quoteFloatSafe 3.2s ease-in-out infinite alternate!important;
+}
+.hero-quote .f1{left:3%!important;right:auto!important;top:6px!important;bottom:auto!important}
+.hero-quote .f2{left:3%!important;right:auto!important;top:auto!important;bottom:6px!important}
+.hero-quote .f3{display:none!important}
+.hero-quote .f4{left:auto!important;right:3%!important;top:auto!important;bottom:6px!important}
+.hero-quote .f5{left:auto!important;right:3%!important;top:6px!important;bottom:auto!important}
+.hero-quote .f6,.hero-quote .f7{display:none!important}
