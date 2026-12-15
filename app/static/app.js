@@ -6,7 +6,7 @@
   const KEYS = { cart: "sotw_cart_v1", favorites: "sotw_favorites_v1" };
   const $ = id => document.getElementById(id);
   const state = {
-    products: [], categories: [], category: "all", query: "", cart: readMap(KEYS.cart),
+    products: [], categories: [], brands: [], category: "all", brandFilter: "all", query: "", cart: readMap(KEYS.cart),
     favorites: readSet(KEYS.favorites), tab: "home", submitting: false,
     profile: null, orders: [], promo: null,
   };
@@ -59,8 +59,9 @@
   }
   function visibleProducts() {
     return state.products.filter(p=>(state.category==="all"||p.category===state.category)&&
+      (state.brandFilter==="all"||String(p.brand||"").toLowerCase()===state.brandFilter.toLowerCase())&&
       (state.tab!=="favorites"||state.favorites.has(p.id))&&
-      `${p.name} ${p.description||""}`.toLowerCase().includes(state.query.toLowerCase()));
+      `${p.name} ${p.brand||p.description||""}`.toLowerCase().includes(state.query.toLowerCase()));
   }
   function renderProducts() {
     const root=$("products"); if(!root)return;
@@ -72,6 +73,7 @@
         <button class="favorite ${fav?"on":""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav?"♥":"♡"}</button>
         ${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}
         </div><div class="product-info"><div class="product-name">${esc(p.name)}</div>
+        <div class="product-meta"><span>${esc(p.category_name||p.category||"")}</span>${p.brand?`<span>${esc(p.brand)}</span>`:""}</div>
         <div class="product-buy-row"><div class="product-price">${money(p.price)}</div>
         <button class="add-btn" data-add="${p.id}" type="button" aria-label="В корзину">В корзину</button></div>
         </div></article>`;
@@ -84,11 +86,20 @@
     root.innerHTML = '<button class="category ' + (state.category==="all"?"active":"") + '" data-category="all">Все товары</button>' +
       state.categories.map(c => '<button class="category ' + (state.category===c.key?"active":"") + '" data-category="' + esc(c.key) + '">' + esc(c.name) + '</button>').join("");
   }
+  function renderSearchFilters() {
+    const categorySelect=$("categoryFilter"), brandSelect=$("brandFilter");
+    if(categorySelect)categorySelect.innerHTML='<option value="all">Все категории</option>'+state.categories.map(c=>`<option value="${esc(c.key)}">${esc(c.name)}</option>`).join("");
+    if(brandSelect)brandSelect.innerHTML='<option value="all">Все бренды</option>'+state.brands.map(b=>`<option value="${esc(b.name)}">${esc(b.name)}</option>`).join("");
+    if(categorySelect)categorySelect.value=state.category;
+    if(brandSelect)brandSelect.value=state.brandFilter;
+  }
   async function loadProducts() {
     try {
-      const [r, cr]=await Promise.all([fetch("/api/products",{headers:{Accept:"application/json"},cache:"no-store"}),fetch("/api/categories",{headers:{Accept:"application/json"},cache:"no-store"})]);
+      const [r, cr, br]=await Promise.all([fetch("/api/products",{headers:{Accept:"application/json"},cache:"no-store"}),fetch("/api/categories",{headers:{Accept:"application/json"},cache:"no-store"}),fetch("/api/brands",{headers:{Accept:"application/json"},cache:"no-store"})]);
       if(!cr.ok)throw new Error("Categories HTTP "+cr.status);
       state.categories=await cr.json(); if(!Array.isArray(state.categories))state.categories=[]; renderCategories();
+      if(br.ok){state.brands=await br.json();if(!Array.isArray(state.brands))state.brands=[];}
+      renderSearchFilters();
       if(!r.ok)throw new Error(`HTTP ${r.status}`);
       const data=await r.json(); if(!Array.isArray(data))throw new Error("Invalid catalog");
       state.products=data.filter(p=>p&&Number.isInteger(Number(p.id))&&Number.isFinite(Number(p.price)))
@@ -193,6 +204,8 @@
     $("searchWrap")?.classList.toggle("hidden");if(!$("searchWrap")?.classList.contains("hidden"))$("searchInput")?.focus();
   });
   $("searchInput")?.addEventListener("input",e=>{state.query=e.target.value||"";renderProducts();});
+  $("categoryFilter")?.addEventListener("change",e=>{state.category=e.target.value||"all";renderCategories();renderProducts();});
+  $("brandFilter")?.addEventListener("change",e=>{state.brandFilter=e.target.value||"all";renderProducts();});
   document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.tab)));
   document.querySelectorAll("[data-open-orders]").forEach(btn=>btn.addEventListener("click",()=>setTab("orders")));
   $("ordersList")?.addEventListener("click",async e=>{
