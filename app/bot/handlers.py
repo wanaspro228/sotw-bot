@@ -19,7 +19,7 @@ from app.models import Product, Order, PromoCode, Category, TelegramUser, AdminU
 from app.schemas import OrderPayload
 from app.services import create_order
 from app.delivery_schedule import refresh_daily_delivery_schedule
-from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule, AdminManagement
+from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule, AdminManagement, Broadcast
 
 router = Router()
 logger = logging.getLogger(__name__)
