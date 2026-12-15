@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from io import BytesIO
 
 import logging
 from datetime import date
@@ -8,7 +9,7 @@ from types import SimpleNamespace
 from aiogram import Bot
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from fastapi import FastAPI, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +19,7 @@ from app.models import Product, Order, PromoCode, Category
 from app.config import settings
 from app.services import create_order
 from app.schemas import OrderPayload, ProductOut
+from app.delivery_schedule import refresh_daily_delivery_schedule
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -48,7 +50,16 @@ async def get_products(
     if q:
         stmt = stmt.where(Product.name.ilike(f"%{q.strip()}%"))
     result = await session.scalars(stmt)
-    return result.all()
+    products = result.all()
+    return [
+        {
+            "id": p.id, "name": p.name, "price": p.price, "category": p.category,
+            "description": p.description or "",
+            "image_url": f"/api/products/{p.id}/image" if p.image_file_id else p.image_url,
+            "image_file_id": p.image_file_id,
+        }
+        for p in products
+    ]
 
 
 @app.get("/api/categories")
@@ -110,6 +121,7 @@ async def submit_order(
     try:
         await bot.send_message(settings.admin_group_id, admin_text, reply_markup=keyboard)
         notification_sent = True
+        await refresh_daily_delivery_schedule(bot)
     except Exception:
         logger.exception("Order #%s was saved but admin group notification failed", order.id)
     finally:
@@ -171,7 +183,31 @@ async def get_product(product_id: int, session: AsyncSession = Depends(get_sessi
     product = await session.get(Product, product_id)
     if product is None:
         raise HTTPException(status_code=404, detail="Товар не найден")
-    return product
+    return {
+        "id": product.id, "name": product.name, "price": product.price,
+        "category": product.category, "description": product.description or "",
+        "image_url": f"/api/products/{product.id}/image" if product.image_file_id else product.image_url,
+        "image_file_id": product.image_file_id,
+    }
+
+
+@app.get("/api/products/{product_id}/image", include_in_schema=False)
+async def get_product_image(product_id: int, session: AsyncSession = Depends(get_session)):
+    product = await session.get(Product, product_id)
+    if product is None or not product.image_file_id:
+        raise HTTPException(status_code=404, detail="Изображение не найдено")
+    bot = Bot(token=settings.bot_token)
+    try:
+        telegram_file = await bot.get_file(product.image_file_id)
+        buffer = BytesIO()
+        await bot.download_file(telegram_file.file_path, destination=buffer)
+        buffer.seek(0)
+        return StreamingResponse(buffer, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+    except Exception as exc:
+        logger.exception("Could not load Telegram product image %s", product_id)
+        raise HTTPException(status_code=502, detail="Не удалось загрузить изображение") from exc
+    finally:
+        await bot.session.close()
 
 
 @app.get("/api/me")
