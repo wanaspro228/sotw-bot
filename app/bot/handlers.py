@@ -567,7 +567,7 @@ async def admin_product_callback(callback: CallbackQuery):
         title = f"📦 {product.name}\nКатегория: {category.name if category else product.category}\nБренд: {product.description or 'не задан'}\nЦена: {product.price} ₽\nКартинка: {'фото загружено' if product.image_file_id else product.image_url or 'не задана'}"
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Название", callback_data=f"admin:edit:{raw_id}:name"), InlineKeyboardButton(text="Цена", callback_data=f"admin:edit:{raw_id}:price")],
-        [InlineKeyboardButton(text="Бренд", callback_data=f"admin:edit:{raw_id}:description")],
+        [InlineKeyboardButton(text="Бренд", callback_data=f"admin:edit:{raw_id}:description"), InlineKeyboardButton(text="Описание", callback_data=f"admin:edit:{raw_id}:details")],
         [InlineKeyboardButton(text="Картинка", callback_data=f"admin:edit:{raw_id}:image_url"), InlineKeyboardButton(text="Категория", callback_data=f"admin:edit:{raw_id}:category")],
         [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin:delete:{raw_id}")],
         [InlineKeyboardButton(text="⬅️ К списку", callback_data="admin:list")],
@@ -581,7 +581,7 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
     if not is_admin(callback.from_user.id):
         await callback.answer("Недостаточно прав", show_alert=True); return
     parts = callback.data.split(":")
-    if len(parts) != 4 or not parts[2].isdigit() or parts[3] not in {"name", "price", "image_url", "category", "description"}:
+    if len(parts) != 4 or not parts[2].isdigit() or parts[3] not in {"name", "price", "image_url", "category", "description", "details"}:
         await callback.answer("Некорректное действие", show_alert=True); return
     product_id, field = int(parts[2]), parts[3]
     async with SessionLocal() as session:
@@ -596,6 +596,7 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
         "image_url": "Отправьте фотографию товара как фото (не файлом). Чтобы убрать картинку, отправьте -.",
         "category": "Отправьте ключ категории (или её название). Список категорий доступен в разделе «Управление категориями».",
         "description": "Выберите бренд товара:",
+        "details": "Отправьте полное описание товара (до 4000 символов). Для пустого описания отправьте дефис -:",
     }
     await callback.answer()
     if callback.message:
@@ -748,6 +749,10 @@ async def edit_product_value(message: Message, state: FSMContext):
     elif field == "description":
         await message.answer("Выберите бренд кнопкой в меню товара.")
         return
+    elif field == "details":
+        if len(value) > 4000:
+            await message.answer("Описание не должно превышать 4000 символов."); return
+        parsed_value = "" if value == "-" else value
     else:
         await state.clear(); await message.answer("Сессия редактирования завершена."); return
     async with SessionLocal() as session:

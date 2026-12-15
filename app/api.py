@@ -62,6 +62,7 @@ async def get_products(
             "id": p.id, "name": p.name, "price": p.price, "category": p.category,
             "category_name": categories.get(p.category, p.category), "brand": p.description or "",
             "description": p.description or "",
+            "details": p.details or "",
             "image_url": f"/api/products/{p.id}/image?v={p.image_file_id[-12:]}" if p.image_file_id else p.image_url,
             "image_file_id": p.image_file_id,
         }

@@ -47,6 +47,8 @@ async def init_db(engine):
             await conn.execute(text("ALTER TABLE promo_codes ADD COLUMN assigned_user_id INTEGER"))
         if "image_file_id" not in product_columns:
             await conn.execute(text("ALTER TABLE products ADD COLUMN image_file_id VARCHAR(512)"))
+        if "details" not in product_columns:
+            await conn.execute(text("ALTER TABLE products ADD COLUMN details TEXT NOT NULL DEFAULT ''"))
         for name, ddl in (("subtotal", "INTEGER NOT NULL DEFAULT 0"), ("discount_amount", "INTEGER NOT NULL DEFAULT 0"), ("promo_code", "VARCHAR(32)"), ("reschedule_requested_date", "VARCHAR(10)")):
             if name not in columns:
                 await conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {ddl}"))
