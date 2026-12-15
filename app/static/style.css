@@ -826,3 +826,34 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
  .holiday-garland span:nth-child(3n){animation:holidayGlow 2.8s ease-in-out infinite alternate}
 }
 @keyframes holidayGlow{from{filter:brightness(.85)}to{filter:brightness(1.35)}}
+
+
+/* Product artwork breathing room and lower holiday garland */
+.product-art img{
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  padding:13px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
+.holiday-garland{
+  position:relative!important;
+  top:auto!important;
+  height:26px!important;
+  margin:0 0 -14px!important;
+  z-index:9!important;
+}
+.holiday-garland:before{top:0!important}
+.holiday-garland span{top:8px!important}
+.holiday-garland span:nth-child(1){top:9px!important}
+.holiday-garland span:nth-child(2){top:12px!important}
+.holiday-garland span:nth-child(3){top:14px!important}
+.holiday-garland span:nth-child(4){top:16px!important}
+.holiday-garland span:nth-child(5){top:17px!important}
+.holiday-garland span:nth-child(6){top:16px!important}
+.holiday-garland span:nth-child(7){top:14px!important}
+.holiday-garland span:nth-child(8){top:12px!important}
+.holiday-garland span:nth-child(9){top:9px!important}
+.topbar{top:0!important}
+.hero{margin-top:0!important}
