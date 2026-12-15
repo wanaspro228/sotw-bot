@@ -1027,5 +1027,5 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 .brand-mark.tree-emoji{font-family:system-ui,'Apple Color Emoji','Segoe UI Emoji',sans-serif!important;font-size:27px!important;line-height:1!important;letter-spacing:0!important}
 
 
-/* Enlarge the tree emoji without changing its logo frame */
-.brand-mark.tree-emoji{font-size:33px!important;}
+/* Slightly reduce the tree emoji while preserving the logo frame */
+.brand-mark.tree-emoji{font-size:31px!important;}
