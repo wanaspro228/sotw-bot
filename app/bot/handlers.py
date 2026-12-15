@@ -746,7 +746,8 @@ async def edit_product_value(message: Message, state: FSMContext):
     elif field == "category":
         parsed_value = value.lower()
     elif field == "description":
-        parsed_value = "" if value == "-" else value[:2000]
+        await message.answer("Выберите бренд кнопкой в меню товара.")
+        return
     else:
         await state.clear(); await message.answer("Сессия редактирования завершена."); return
     async with SessionLocal() as session:
