@@ -673,7 +673,6 @@ async def add_category(message: Message, state: FSMContext):
 
 
 @router.message(AddProduct.description, F.text)
-@router.message(AddProduct.description, F.text)
 async def add_description(message: Message, state: FSMContext):
     await message.answer("Выберите бренд кнопкой выше. Если бренда нет, добавьте его через /admin → Бренды.")
 
@@ -913,28 +912,7 @@ async def brand_select_for_new_product(callback: CallbackQuery, state: FSMContex
     await state.update_data(description=brand_name)
     await state.set_state(AddProduct.image_url if current_state == AddProduct.description.state else CategoryProductAdd.image_url)
     await callback.answer("Бренд выбран" if brand_name else "Товар без бренда")
-    await callback.message.answer("📎 Отправьте изображение как PNG/WebP-файл или обычное фото. Для товара без картинки отправьте -.)
-
-@router.callback_query(F.data.startswith("brand:edit:"))
-async def brand_edit_save(callback: CallbackQuery, state: FSMContext):
-    if not is_admin(callback.from_user.id):
-        await callback.answer("Недостаточно прав", show_alert=True); return
-    parts = callback.data.split(":")
-    if len(parts) != 4 or not parts[2].isdigit():
-        await callback.answer("Некорректное действие", show_alert=True); return
-    product_id, raw_brand = int(parts[2]), parts[3]
-    async with SessionLocal() as session:
-        product = await session.get(Product, product_id)
-        if product is None: await callback.answer("Товар не найден", show_alert=True); return
-        if raw_brand == "none": product.description = ""; selected = "без бренда"
-        elif raw_brand.isdigit():
-            brand = await session.get(Brand, int(raw_brand))
-            if brand is None: await callback.answer("Бренд не найден", show_alert=True); return
-            product.description = brand.name; selected = brand.name
-        else: await callback.answer("Некорректный бренд", show_alert=True); return
-        await session.commit()
-    await state.clear(); await callback.answer("Бренд товара обновлён")
-    await callback.message.edit_text(f"✅ Для товара #{product_id} установлен бренд: {selected}.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ К товару", callback_data=f"admin:product:{product_id}")]]))
+    await callback.message.answer("📎 Отправьте изображение как PNG/WebP-файл или обычное фото. Для товара без картинки отправьте -.")
 
 # Dynamic category administration
 def admin_menu() -> InlineKeyboardMarkup:
@@ -1131,7 +1109,6 @@ async def category_product_add_choose(callback: CallbackQuery, state: FSMContext
     await callback.answer(f"Выбрано: {category.name}")
     await callback.message.answer("Выберите бренд товара:", reply_markup=_brand_keyboard(brands, "brand:add_product:"))
 
-@router.message(CategoryProductAdd.description, F.text)
 @router.message(CategoryProductAdd.description, F.text)
 async def category_product_add_description(message: Message, state: FSMContext):
     await message.answer("Выберите бренд кнопкой выше. Если бренда нет, нажмите «Без бренда».")
