@@ -50,7 +50,9 @@ async def refresh_daily_delivery_schedule(bot):
                         text=schedule_text,
                     )
                     return
-                except Exception:
+                except Exception as exc:
+                    if "message is not modified" in str(exc).lower():
+                        return
                     logger.warning("Could not edit saved daily schedule %s; replacing it", record.message_id, exc_info=True)
                     sent = await bot.send_message(settings.admin_group_id, schedule_text)
                     record.message_id = sent.message_id
