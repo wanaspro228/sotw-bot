@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import re
@@ -407,6 +408,7 @@ def admin_menu() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="➕ Добавить товар", callback_data="admin:add")],
         [InlineKeyboardButton(text="📦 Список товаров / изменить", callback_data="admin:list")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
+        [InlineKeyboardButton(text="📣 Рассылка", callback_data="broadcast:start")],
         [InlineKeyboardButton(text="👥 Администраторы", callback_data="admins:list")],
     ])
 
@@ -997,3 +999,119 @@ async def admins_manage_apply(message: Message, state: FSMContext):
     await message.answer(result, reply_markup=admin_menu())
 
 
+
+
+# --- Admin broadcast ---
+@router.callback_query(F.data == "broadcast:start")
+async def broadcast_start(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    await state.set_state(Broadcast.waiting_message)
+    await callback.answer()
+    await callback.message.answer(
+        "📣 Рассылка всем пользователям бота\n\n"
+        "Отправьте одним сообщением текст, фото, видео или другой материал. "
+        "Перед отправкой бот покажет подтверждение. Для отмены используйте /cancel."
+    )
+
+
+@router.message(Broadcast.waiting_message, Command("cancel"))
+async def broadcast_cancel(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    await state.clear()
+    await message.answer("Рассылка отменена.", reply_markup=admin_menu())
+
+
+@router.message(Broadcast.waiting_message)
+async def broadcast_preview(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    if message.text and message.text.startswith("/"):
+        await message.answer("Отправьте сообщение для рассылки или /cancel для отмены.")
+        return
+    async with SessionLocal() as session:
+        recipient_count = await session.scalar(select(func.count(TelegramUser.telegram_user_id)))
+    if not recipient_count:
+        await state.clear()
+        await message.answer("Пока нет зарегистрированных пользователей для рассылки.", reply_markup=admin_menu())
+        return
+    await state.update_data(
+        broadcast_chat_id=message.chat.id,
+        broadcast_message_id=message.message_id,
+        broadcast_recipient_count=int(recipient_count),
+    )
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"✅ Отправить ({recipient_count})", callback_data="broadcast:confirm")],
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="broadcast:cancel")],
+    ])
+    await message.answer(
+        f"Предпросмотр рассылки подготовлен. Получателей: {recipient_count}.\n"
+        "Подтвердите отправку — сообщение будет скопировано в личный чат каждому пользователю, "
+        "который запускал бота.",
+        reply_markup=keyboard,
+    )
+
+
+@router.callback_query(F.data == "broadcast:cancel")
+async def broadcast_cancel_callback(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    await state.clear()
+    if callback.message:
+        await callback.message.edit_text("Рассылка отменена.", reply_markup=admin_menu())
+    await callback.answer("Отменено")
+
+
+@router.callback_query(F.data == "broadcast:confirm")
+async def broadcast_confirm(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    data = await state.get_data()
+    source_chat_id = data.get("broadcast_chat_id")
+    source_message_id = data.get("broadcast_message_id")
+    if not source_chat_id or not source_message_id:
+        await state.clear()
+        await callback.answer("Сообщение для рассылки не найдено. Начните заново.", show_alert=True)
+        return
+
+    # Clear the FSM before delivery so double-clicks cannot launch a second broadcast.
+    await state.clear()
+    await callback.answer("Рассылка запущена")
+    if callback.message:
+        await callback.message.edit_text("📣 Рассылка выполняется…")
+
+    async with SessionLocal() as session:
+        user_ids = list((await session.scalars(
+            select(TelegramUser.telegram_user_id).order_by(TelegramUser.telegram_user_id)
+        )).all())
+
+    sent = 0
+    failed = 0
+    for user_id in user_ids:
+        try:
+            await callback.bot.copy_message(
+                chat_id=user_id,
+                from_chat_id=source_chat_id,
+                message_id=source_message_id,
+            )
+            sent += 1
+        except Exception:
+            failed += 1
+            logger.info("Broadcast delivery failed for Telegram user %s", user_id, exc_info=True)
+        # Stay below Telegram's approximate per-chat broadcast throughput limits.
+        await asyncio.sleep(0.05)
+
+    report = (
+        "✅ Рассылка завершена.\n\n"
+        f"Успешно отправлено: {sent}\n"
+        f"Не доставлено: {failed}\n"
+        f"Всего пользователей в базе: {len(user_ids)}"
+    )
+    if callback.message:
+        await callback.message.edit_text(report, reply_markup=admin_menu())
