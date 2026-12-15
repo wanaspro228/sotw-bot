@@ -973,7 +973,6 @@ async def admins_manage_apply(message: Message, state: FSMContext):
                 await message.answer("Этот пользователь уже администратор.", reply_markup=admin_menu())
                 return
             session.add(AdminUser(telegram_user_id=user_id, username=username, added_by=message.from_user.id))
-            dynamic_admin_ids.add(user_id)
             result = f"✅ Администратор добавлен: @{username}" if username else f"✅ Администратор добавлен: {user_id}"
         elif action == "remove":
             if user_id in settings.admins:
@@ -984,13 +983,16 @@ async def admins_manage_apply(message: Message, state: FSMContext):
                 await message.answer("Такой дополнительный администратор не найден.")
                 return
             await session.delete(record)
-            dynamic_admin_ids.discard(user_id)
             result = f"✅ Администратор удалён: @{username}" if username else f"✅ Администратор удалён: {user_id}"
         else:
             await state.clear()
             await message.answer("Действие не распознано.")
             return
         await session.commit()
+    if action == "add":
+        dynamic_admin_ids.add(user_id)
+    else:
+        dynamic_admin_ids.discard(user_id)
     await state.clear()
     await message.answer(result, reply_markup=admin_menu())
 
