@@ -878,3 +878,99 @@ async def category_product_add_image(message: Message, state: FSMContext):
     async with SessionLocal() as session:
         session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_url=image_url)); await session.commit()
     await state.clear(); await message.answer("✅ Товар добавлен в выбранную категорию.", reply_markup=admin_menu())
+
+
+# --- Dynamic administrator management ---
+@router.callback_query(F.data == "admins:list")
+async def admins_list(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    async with SessionLocal() as session:
+        rows = (await session.scalars(select(AdminUser).order_by(AdminUser.telegram_user_id))).all()
+    lines = [f"• {row.username and '@' + row.username or 'без username'} — <code>{row.telegram_user_id}</code>" for row in rows]
+    fixed = [f"• <code>{uid}</code> — основной администратор (из настроек)" for uid in sorted(settings.admins)]
+    body = "\n".join(fixed + lines) or "Администраторов пока нет."
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="➕ Добавить по ID / username", callback_data="admins:add")],
+        [InlineKeyboardButton(text="➖ Удалить администратора", callback_data="admins:remove")],
+        [InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")],
+    ])
+    await callback.message.edit_text("👥 Администраторы\n\n" + body, reply_markup=keyboard, parse_mode="HTML")
+    await callback.answer()
+
+
+@router.callback_query(F.data.in_({"admins:add", "admins:remove"}))
+async def admins_manage_start(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    action = "add" if callback.data == "admins:add" else "remove"
+    await state.set_state(AdminManagement.identifier)
+    await state.update_data(admin_action=action)
+    await callback.answer()
+    prompt = (
+        "Отправьте Telegram ID или @username пользователя. Для добавления по username пользователь должен хотя бы один раз запустить бота командой /start."
+        if action == "add"
+        else "Отправьте Telegram ID или @username администратора, которого нужно удалить."
+    )
+    await callback.message.answer(prompt)
+
+
+@router.message(AdminManagement.identifier, F.text)
+async def admins_manage_apply(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    raw = message.text.strip()
+    data = await state.get_data()
+    action = data.get("admin_action")
+    async with SessionLocal() as session:
+        if raw.lstrip("-").isdigit():
+            user = await session.get(TelegramUser, int(raw))
+            user_id = int(raw)
+            username = user.username if user else None
+        else:
+            username_key = raw.removeprefix("@").strip().lower()
+            user = await session.scalar(
+                select(TelegramUser).where(func.lower(TelegramUser.username) == username_key)
+            )
+            if user is None:
+                await message.answer("Пользователь не найден. Попросите его открыть бота и отправить /start, затем повторите.")
+                return
+            user_id = user.telegram_user_id
+            username = user.username
+
+        if action == "add":
+            if user_id in settings.admins:
+                await state.clear()
+                await message.answer("Этот пользователь уже является основным администратором.", reply_markup=admin_menu())
+                return
+            existing = await session.get(AdminUser, user_id)
+            if existing is not None:
+                await state.clear()
+                await message.answer("Этот пользователь уже администратор.", reply_markup=admin_menu())
+                return
+            session.add(AdminUser(telegram_user_id=user_id, username=username, added_by=message.from_user.id))
+            dynamic_admin_ids.add(user_id)
+            result = f"✅ Администратор добавлен: @{username}" if username else f"✅ Администратор добавлен: {user_id}"
+        elif action == "remove":
+            if user_id in settings.admins:
+                await message.answer("Основного администратора из настроек удалить нельзя. Измените ADMIN_IDS в Amvera.")
+                return
+            record = await session.get(AdminUser, user_id)
+            if record is None:
+                await message.answer("Такой дополнительный администратор не найден.")
+                return
+            await session.delete(record)
+            dynamic_admin_ids.discard(user_id)
+            result = f"✅ Администратор удалён: @{username}" if username else f"✅ Администратор удалён: {user_id}"
+        else:
+            await state.clear()
+            await message.answer("Действие не распознано.")
+            return
+        await session.commit()
+    await state.clear()
+    await message.answer(result, reply_markup=admin_menu())
+
+
