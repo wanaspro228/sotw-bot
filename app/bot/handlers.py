@@ -17,6 +17,7 @@ from app.db import SessionLocal
 from app.models import Product, Order, PromoCode, Category, TelegramUser, AdminUser
 from app.schemas import OrderPayload
 from app.services import create_order
+from app.delivery_schedule import refresh_daily_delivery_schedule
 from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule, AdminManagement
 
 router = Router()
@@ -167,6 +168,7 @@ async def order_status(callback: CallbackQuery):
                 await callback.message.edit_caption(caption=updated_text, reply_markup=next_keyboard)
         except Exception:
             logger.exception("Could not update order message #%s in admin group", order_id_raw)
+    await refresh_daily_delivery_schedule(callback.bot)
     await callback.answer("Заказ закрыт" if new_status == "closed" else "Статус обновлён")
 
 
@@ -261,6 +263,7 @@ async def courier_reschedule_save(message: Message, state: FSMContext):
         user_id = order.telegram_user_id
         order_id = order.id
         await session.commit()
+    await refresh_daily_delivery_schedule(message.bot)
     await message.bot.send_message(user_id, f"📅 Курьер перенёс доставку заказа #{order_id} на {raw}. Ориентировочное время: {_delivery_window(raw)}.")
     await message.answer(f"✅ Доставка заказа #{order_id} перенесена на {raw} ({_delivery_window(raw)}).")
     await state.clear()
@@ -295,6 +298,7 @@ async def customer_reschedule_decision(callback: CallbackQuery):
             return
         user_id = order.telegram_user_id
         await session.commit()
+    await refresh_daily_delivery_schedule(callback.bot)
     await callback.bot.send_message(user_id, f"📦 Заказ #{order_id}. {status_text}")
     if callback.message:
         await callback.message.edit_reply_markup(reply_markup=None)
