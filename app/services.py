@@ -58,6 +58,7 @@ async def init_db(engine):
             if clean_name and not await session.scalar(select(Brand.id).where(Brand.name.ilike(clean_name))):
                 session.add(Brand(name=clean_name[:120]))
         await session.flush()
+        await session.commit()
         has_categories = await session.scalar(select(Category.id).limit(1))
         if has_categories is None:
             session.add_all(Category(key=key, name=name) for key, name in (("pod", "Поды"), ("ashka", "Одноразки"), ("juice", "Жидкости")))
