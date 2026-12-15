@@ -55,7 +55,7 @@ async def get_products(
         {
             "id": p.id, "name": p.name, "price": p.price, "category": p.category,
             "description": p.description or "",
-            "image_url": f"/api/products/{p.id}/image" if p.image_file_id else p.image_url,
+            "image_url": f"/api/products/{p.id}/image?v={p.image_file_id[-12:]}" if p.image_file_id else p.image_url,
             "image_file_id": p.image_file_id,
         }
         for p in products
@@ -192,7 +192,7 @@ async def get_product(product_id: int, session: AsyncSession = Depends(get_sessi
     return {
         "id": product.id, "name": product.name, "price": product.price,
         "category": product.category, "description": product.description or "",
-        "image_url": f"/api/products/{product.id}/image" if product.image_file_id else product.image_url,
+        "image_url": f"/api/products/{product.id}/image?v={product.image_file_id[-12:]}" if product.image_file_id else product.image_url,
         "image_file_id": product.image_file_id,
     }
 
@@ -208,7 +208,7 @@ async def get_product_image(product_id: int, session: AsyncSession = Depends(get
         buffer = BytesIO()
         await bot.download_file(telegram_file.file_path, destination=buffer)
         buffer.seek(0)
-        return StreamingResponse(buffer, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+        return StreamingResponse(buffer, media_type="image/jpeg", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
     except Exception as exc:
         logger.exception("Could not load Telegram product image %s", product_id)
         raise HTTPException(status_code=502, detail="Не удалось загрузить изображение") from exc

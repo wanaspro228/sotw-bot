@@ -40,7 +40,7 @@ def welcome_text(user) -> str:
     name = user.first_name or user.username or "друг"
     return (
         f"Привет, {name}! 👋\nДобро пожаловать в Smoke on the Water!\n\n"
-        "🆘 /help — связаться с поддержкой.\n"
+        "🆘 /help — связаться с поддержкой.\n\n"
         "Выберите товары в каталоге, добавьте их в корзину и оформите заказ. "
         "Статус заказа можно посмотреть в разделе «Мои заказы». 18+"
     )
@@ -562,9 +562,10 @@ async def admin_product_callback(callback: CallbackQuery):
         product = await session.get(Product, int(raw_id))
         if product is None:
             await callback.answer("Товар не найден", show_alert=True); return
-        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nКартинка: {'фото загружено' if product.image_file_id else product.image_url or 'не задана'}"
+        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nОписание: {product.description or 'не задано'}\nКартинка: {'фото загружено' if product.image_file_id else product.image_url or 'не задана'}"
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Название", callback_data=f"admin:edit:{raw_id}:name"), InlineKeyboardButton(text="Цена", callback_data=f"admin:edit:{raw_id}:price")],
+        [InlineKeyboardButton(text="Описание", callback_data=f"admin:edit:{raw_id}:description")],
         [InlineKeyboardButton(text="Картинка", callback_data=f"admin:edit:{raw_id}:image_url"), InlineKeyboardButton(text="Категория", callback_data=f"admin:edit:{raw_id}:category")],
         [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"admin:delete:{raw_id}")],
         [InlineKeyboardButton(text="⬅️ К списку", callback_data="admin:list")],
@@ -578,7 +579,7 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
     if not is_admin(callback.from_user.id):
         await callback.answer("Недостаточно прав", show_alert=True); return
     parts = callback.data.split(":")
-    if len(parts) != 4 or not parts[2].isdigit() or parts[3] not in {"name", "price", "image_url", "category"}:
+    if len(parts) != 4 or not parts[2].isdigit() or parts[3] not in {"name", "price", "image_url", "category", "description"}:
         await callback.answer("Некорректное действие", show_alert=True); return
     product_id, field = int(parts[2]), parts[3]
     async with SessionLocal() as session:
@@ -591,7 +592,8 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
         "name": "Отправьте новое название товара:",
         "price": "Отправьте новую цену целым числом в рублях:",
         "image_url": "Отправьте фотографию товара как фото (не файлом). Чтобы убрать картинку, отправьте -.",
-        "category": "Отправьте категорию: pod (Поды), ashka (Одноразки), juice (Жидкости).",
+        "category": "Отправьте ключ категории (или её название). Список категорий доступен в разделе «Управление категориями».",
+        "description": "Отправьте новое описание товара (или - чтобы очистить):",
     }
     await callback.answer()
     if callback.message: await callback.message.answer(prompts[field])
@@ -713,22 +715,31 @@ async def edit_product_value(message: Message, state: FSMContext):
             return
         parsed_value = None
     elif field == "category":
-        aliases = {"поды": "pod", "под": "pod", "одноразки": "ashka", "ашки": "ashka", "жидкости": "juice", "жидкость": "juice"}
-        parsed_value = aliases.get(value.lower(), value.lower())
-        if parsed_value not in {"pod", "ashka", "juice"}:
-            await message.answer("Категории: pod, ashka, juice."); return
+        parsed_value = value.lower()
+    elif field == "description":
+        parsed_value = "" if value == "-" else value[:2000]
     else:
         await state.clear(); await message.answer("Сессия редактирования завершена."); return
     async with SessionLocal() as session:
         product = await session.get(Product, int(product_id))
         if product is None:
             await state.clear(); await message.answer("Товар не найден."); return
+        if field == "category":
+            category = await session.scalar(select(Category).where(
+                (Category.key == parsed_value) | (Category.name.ilike(parsed_value))
+            ))
+            if category is None:
+                categories = (await session.scalars(select(Category).order_by(Category.name))).all()
+                options = ", ".join(f"{item.name} ({item.key})" for item in categories)
+                await message.answer(f"Категория не найдена. Доступные: {options}")
+                return
+            parsed_value = category.key
         setattr(product, field, parsed_value)
         if field == "image_url":
             product.image_file_id = None
         await session.commit()
     await state.clear()
-    await message.answer("✅ Изменения сохранены. Обновите каталог в Mini App.", reply_markup=admin_menu())
+    await message.answer(f"✅ Данные товара #{product_id} обновлены. Изменения применены к существующей карточке.", reply_markup=admin_menu())
 
 
 @router.message(EditProduct.value, F.photo)

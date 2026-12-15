@@ -9,14 +9,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <title>Smoke on the Water</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261215f">
+  <link rel="stylesheet" href="/static/style.css?v=20261215g">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <div class="snowfall" aria-hidden="true"></div>
   <div class="ambient ambient-smoke"></div><div class="ambient ambient-water"></div>
+  <div class="holiday-garland" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <header class="topbar">
-    <div class="brand-mark">S<span>✧</span>W</div>
+    <div class="brand-mark" aria-label="Зимний знак"><svg viewBox="0 0 48 48" role="img" aria-hidden="true"><path d="M24 5 13 19h6L9 30h10l-5 8h20l-5-8h10L29 19h6L24 5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 38v5M20 43h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="17" r="2" fill="#d8eaf1"/><circle cx="17" cy="29" r="1.7" fill="#d8eaf1"/><circle cx="31" cy="29" r="1.7" fill="#d8eaf1"/></svg></div>
     <div class="brand-copy"><b>Smoke on the Water</b><small>CURATED GOODS</small></div>
     <button class="icon-btn" id="searchToggle" aria-label="Поиск">⌕</button>
   </header>
@@ -24,7 +25,7 @@
   <main>
     <section id="homeView">
       <section class="hero">
-        <span class="eyebrow">SMOKE ON THE WATER · EST. SOTW</span>
+        
         <blockquote class="hero-quote">«на глаз-бабка с дедом поеблась! А цены у нас ровные»</blockquote>
         
         
@@ -55,6 +56,7 @@
 
     <section id="profileView" class="page-view hidden">
       <div class="section-head"><h2>Профиль</h2></div>
+      <div class="profile-tree" aria-label="Украшенная новогодняя ёлка"><div class="tree-star">✦</div><div class="tree-layer tree-layer-one"></div><div class="tree-layer tree-layer-two"></div><div class="tree-layer tree-layer-three"></div><div class="tree-trunk"></div><i class="tree-light light-one"></i><i class="tree-light light-two"></i><i class="tree-light light-three"></i><i class="tree-light light-four"></i><i class="tree-light light-five"></i><i class="tree-light light-six"></i><b class="tree-bauble bauble-one"></b><b class="tree-bauble bauble-two"></b><b class="tree-bauble bauble-three"></b><b class="tree-bauble bauble-four"></b></div>
       <div id="profileCard" class="profile-card"><div class="loading">Загружаем профиль Telegram...</div></div>
       <div class="profile-stat"><span>Всего заказов</span><b id="profileOrderCount">—</b></div>
       <button class="primary-btn profile-orders-btn" data-open-orders type="button">Мои заказы</button>
