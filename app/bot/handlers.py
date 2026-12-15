@@ -596,9 +596,10 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
         "description": "Отправьте новое описание товара (или - чтобы очистить):",
     }
     await callback.answer()
-    if callback.message: if field == "image_url":
-        prompts[field] = "Отправьте изображение как документ PNG или WebP — так прозрачный фон сохранится. Обычная отправка как фото превращает его в JPEG. Чтобы убрать картинку, отправьте -."
-    await callback.message.answer(prompts[field])
+    if callback.message:
+        if field == "image_url":
+            prompts[field] = "Отправьте изображение как документ PNG или WebP — так прозрачный фон сохранится. Обычная отправка как фото превращает его в JPEG. Чтобы убрать картинку, отправьте -."
+        await callback.message.answer(prompts[field])
 
 
 @router.callback_query(F.data.startswith("admin:delete:"))
