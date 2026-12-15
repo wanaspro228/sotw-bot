@@ -36,9 +36,10 @@ def shop_keyboard() -> InlineKeyboardMarkup:
     ]])
 
 
-def welcome_text() -> str:
+def welcome_text(user) -> str:
+    name = user.first_name or user.username or "друг"
     return (
-        "Добро пожаловать в Smoke on the Water!\n\n"
+        f"Привет, {name}! 👋\nДобро пожаловать в Smoke on the Water!\n\n"
         "🛍 /start — открыть магазин и каталог.\n"
         "🆘 /help — связаться с поддержкой.\n"
         "Выберите товары в каталоге, добавьте их в корзину и оформите заказ. "
@@ -66,7 +67,7 @@ async def start(message: Message, state: FSMContext):
     await register_telegram_user(message.from_user)
     await state.clear()
     # Keep /start lightweight and reliable: no remote image fetch.
-    await message.answer(welcome_text(), reply_markup=shop_keyboard())
+    await message.answer(welcome_text(message.from_user), reply_markup=shop_keyboard())
 
 
 @router.message(Command("help"))
