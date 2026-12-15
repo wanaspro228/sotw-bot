@@ -449,3 +449,79 @@ main{
   .product-art{height:285px;min-height:285px}
   .product-grid{gap:28px}
 }
+
+
+/* Smoky organic silhouette for product artwork */
+.product{
+  position:relative;
+  isolation:isolate;
+}
+.product:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  left:-15px;
+  right:-15px;
+  top:-14px;
+  height:clamp(300px,86vw,420px);
+  opacity:.72;
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(143,216,239,.5) 0,transparent 34%),
+    radial-gradient(ellipse at 88% 16%,rgba(117,192,224,.42) 0,transparent 32%),
+    radial-gradient(ellipse at 8% 78%,rgba(76,156,190,.48) 0,transparent 36%),
+    radial-gradient(ellipse at 92% 82%,rgba(166,220,239,.4) 0,transparent 34%),
+    radial-gradient(ellipse at 50% 2%,rgba(191,232,246,.34) 0,transparent 35%),
+    radial-gradient(ellipse at 50% 100%,rgba(69,147,180,.45) 0,transparent 38%);
+  filter:blur(16px);
+  transform:scale(1.015);
+  animation:smokeDrift 8s ease-in-out infinite alternate;
+}
+.product-art{
+  border:0!important;
+  border-radius:0!important;
+  clip-path:polygon(
+    4% 5%, 10% 3%, 14% 5%, 19% 2%, 25% 4%, 31% 1.5%,
+    38% 4%, 44% 2%, 51% 4%, 58% 1.5%, 64% 4%, 71% 2%,
+    77% 5%, 84% 2.5%, 90% 5%, 96% 9%, 98% 16%,
+    96% 23%, 99% 30%, 97% 38%, 99% 46%, 96% 54%,
+    99% 62%, 96% 70%, 98% 78%, 94% 85%, 97% 92%,
+    90% 96%, 83% 94%, 76% 98%, 69% 95%, 62% 98%,
+    55% 95%, 48% 99%, 41% 96%, 34% 98%, 27% 95%,
+    20% 98%, 14% 94%, 8% 96%, 3% 90%, 5% 82%,
+    2% 74%, 5% 66%, 2% 58%, 4% 50%, 2% 42%,
+    5% 34%, 2% 26%, 5% 18%
+  )!important;
+  background:
+    radial-gradient(ellipse at 50% 100%,rgba(55,145,183,.22),transparent 58%),
+    linear-gradient(145deg,#263d49,#10212c)!important;
+  box-shadow:none!important;
+  filter:drop-shadow(0 13px 22px rgba(0,0,0,.3));
+}
+.product-art:before{
+  z-index:0;
+  opacity:.3;
+  filter:blur(30px);
+}
+.product-art img{
+  border-radius:0!important;
+}
+.product-art .favorite{
+  border-radius:50%!important;
+}
+@keyframes smokeDrift{
+  from{opacity:.48;transform:translate3d(-2px,1px,0) scale(.99);filter:blur(15px)}
+  to{opacity:.82;transform:translate3d(2px,-2px,0) scale(1.035);filter:blur(20px)}
+}
+@media(min-width:560px){
+  .product:before{height:clamp(300px,38vw,390px)}
+}
+@media(min-width:900px){
+  .product:before{height:370px}
+}
+@media(max-width:360px){
+  .product:before{height:285px}
+}
+@media(prefers-reduced-motion:reduce){
+  .product:before{animation:none}
+}
