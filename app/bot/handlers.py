@@ -504,10 +504,10 @@ async def personal_promo_assign(message: Message, state: FSMContext):
 # --- Admin product management ---
 def admin_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📣 РАССЫЛКА", callback_data="broadcast:start")],
         [InlineKeyboardButton(text="➕ Добавить товар", callback_data="admin:add")],
         [InlineKeyboardButton(text="📦 Список товаров / изменить", callback_data="admin:list")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
-        [InlineKeyboardButton(text="📣 Рассылка", callback_data="broadcast:start")],
         [InlineKeyboardButton(text="👥 Администраторы", callback_data="admins:list")],
     ])
 
@@ -1101,6 +1101,20 @@ async def admins_manage_apply(message: Message, state: FSMContext):
 
 
 # --- Admin broadcast ---
+@router.message(Command("broadcast"))
+async def broadcast_command(message: Message, state: FSMContext):
+    await state.clear()
+    if not is_admin(message.from_user.id):
+        await message.answer("⛔ Команда доступна только администраторам.")
+        return
+    await state.set_state(Broadcast.waiting_message)
+    await message.answer(
+        "📣 Рассылка всем пользователям бота\\n\\n"
+        "Отправьте одним сообщением текст, фото, видео или другой материал. "
+        "Перед отправкой бот покажет подтверждение. Для отмены используйте /cancel."
+    )
+
+
 @router.callback_query(F.data == "broadcast:start")
 async def broadcast_start(callback: CallbackQuery, state: FSMContext):
     if not is_admin(callback.from_user.id):
