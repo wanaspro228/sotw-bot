@@ -70,10 +70,11 @@
       const img=imageUrl(p.image_url),fav=state.favorites.has(p.id);
       return `<article class="product"><div class="product-art">
         <button class="favorite ${fav?"on":""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav?"♥":"♡"}</button>
-        ${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}
-        </div><div class="product-info"><button class="add-btn" data-add="${p.id}" type="button" aria-label="Добавить">+</button>
-        <div class="product-price">${money(p.price)}</div><div class="product-name">${esc(p.name)}</div>
-        <div class="product-desc">${esc(p.description||"")}</div></div></article>`;
+        ${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}
+        </div><div class="product-info"><div class="product-name">${esc(p.name)}</div>
+        <div class="product-buy-row"><div class="product-price">${money(p.price)}</div>
+        <button class="add-btn" data-add="${p.id}" type="button" aria-label="В корзину">В корзину</button></div>
+        </div></article>`;
     }).join(""):'<div class="empty">Здесь пока ничего нет</div>';
     updateBadge();
   }
