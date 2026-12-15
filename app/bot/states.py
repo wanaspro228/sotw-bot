@@ -43,3 +43,7 @@ class CourierReschedule(StatesGroup):
 
 class AdminManagement(StatesGroup):
     identifier = State()
+
+
+class Broadcast(StatesGroup):
+    waiting_message = State()
