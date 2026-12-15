@@ -11,6 +11,7 @@ class ProductOut(BaseModel):
     category_name: str = ""
     brand: str = ""
     description: str = ""
+    details: str = ""
     image_url: str | None = None
     image_file_id: str | None = None
 
