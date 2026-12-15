@@ -795,6 +795,7 @@ async def category_product_detail(callback: CallbackQuery):
         category = await session.scalar(select(Category).where(Category.key == product.category))
         cat_name = category.name if category else product.category
     rows = [
+        [InlineKeyboardButton(text="✏️ Изменить данные / фото", callback_data=f"admin:product:{raw}")],
         [InlineKeyboardButton(text="↔️ Переместить в категорию", callback_data=f"cats:move:{raw}")],
         [InlineKeyboardButton(text="🗑 Удалить товар", callback_data=f"admin:delete:{raw}")],
         [InlineKeyboardButton(text="⬅️ К списку товаров", callback_data="cats:products")],
@@ -946,7 +947,7 @@ async def admins_manage_apply(message: Message, state: FSMContext):
     data = await state.get_data()
     action = data.get("admin_action")
     async with SessionLocal() as session:
-        if raw.lstrip("-").isdigit():
+        if raw.isdigit():
             user = await session.get(TelegramUser, int(raw))
             user_id = int(raw)
             username = user.username if user else None
