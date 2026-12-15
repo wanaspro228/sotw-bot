@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Order, AdminUser, DailySchedule
+from app.models import Order, AdminUser
 
 logger = logging.getLogger(__name__)
 
@@ -40,13 +40,13 @@ async def refresh_daily_delivery_schedule(bot):
             )
             orders = (await session.scalars(stmt)).all()
             lines = [
-                f"• Заказ #{o.id} — {o.customer_name}\\n"
-                f"  {o.address} · {o.contact}\\n"
+                f"• Заказ #{o.id} — {o.customer_name}\n"
+                f"  {o.address} · {o.contact}\n"
                 f"  {delivery_window(today)} · {o.status}"
                 for o in orders
             ]
-        body = "\\n\\n".join(lines) if lines else "На сегодня доставок нет."
-        text = f"📋 ГРАФИК ДОСТАВОК НА СЕГОДНЯ · {today}\\n\\n{body}"
+        body = "\n\n".join(lines) if lines else "На сегодня доставок нет."
+        text = f"📋 ГРАФИК ДОСТАВОК НА СЕГОДНЯ · {today}\n\n{body}"
         chat = await bot.get_chat(settings.admin_group_id)
         pinned = getattr(chat, "pinned_message", None)
         if pinned and (pinned.text or "").startswith(
