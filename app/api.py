@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_telegram_user
 from app.db import get_session
-from app.models import Product, Order, PromoCode, Category
+from app.models import Product, Order, PromoCode, Category, Brand
 from app.config import settings
 from app.services import create_order
 from app.schemas import OrderPayload, ProductOut
