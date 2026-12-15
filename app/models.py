@@ -68,3 +68,10 @@ class AdminUser(Base):
     username: Mapped[str | None] = mapped_column(String(100), nullable=True)
     added_by: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class DailySchedule(Base):
+    __tablename__ = "daily_schedules"
+    delivery_date: Mapped[str] = mapped_column(String(10), primary_key=True)
+    message_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
