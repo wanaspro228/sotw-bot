@@ -1,4 +1,5 @@
 import json
+import mimetypes
 from pathlib import Path
 from io import BytesIO
 
@@ -208,7 +209,10 @@ async def get_product_image(product_id: int, session: AsyncSession = Depends(get
         buffer = BytesIO()
         await bot.download_file(telegram_file.file_path, destination=buffer)
         buffer.seek(0)
-        return StreamingResponse(buffer, media_type="image/jpeg", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
+        media_type = mimetypes.guess_type(telegram_file.file_path or "")[0] or "application/octet-stream"
+        if media_type not in {"image/png", "image/webp", "image/jpeg", "image/gif"}:
+            media_type = "image/jpeg"
+        return StreamingResponse(buffer, media_type=media_type, headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
     except Exception as exc:
         logger.exception("Could not load Telegram product image %s", product_id)
         raise HTTPException(status_code=502, detail="Не удалось загрузить изображение") from exc

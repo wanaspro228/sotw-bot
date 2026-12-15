@@ -596,7 +596,10 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
         "description": "Отправьте новое описание товара (или - чтобы очистить):",
     }
     await callback.answer()
-    if callback.message: await callback.message.answer(prompts[field])
+    if callback.message:
+        if field == "image_url":
+            prompts[field] = "Отправьте изображение как документ PNG или WebP — так прозрачный фон сохранится. Обычная отправка как фото превращает его в JPEG. Чтобы убрать картинку, отправьте -."
+        await callback.message.answer(prompts[field])
 
 
 @router.callback_query(F.data.startswith("admin:delete:"))
@@ -663,7 +666,7 @@ async def add_category(message: Message, state: FSMContext):
 async def add_description(message: Message, state: FSMContext):
     description = "" if message.text.strip() == "-" else message.text.strip()
     await state.update_data(description=description[:2000]); await state.set_state(AddProduct.image_url)
-    await message.answer("📸 Отправьте фотографию товара как фото. Если без фото — отправьте -.")
+    await message.answer("📸 Отправьте изображение как документ PNG или WebP, чтобы сохранить прозрачность. Обычная отправка как фото сжимает изображение и убирает прозрачный фон. Если без фото — отправьте -.")
 
 
 @router.message(AddProduct.image_url, F.photo)
@@ -678,6 +681,24 @@ async def add_product_photo(message: Message, state: FSMContext):
         await session.commit()
     await state.clear()
     await message.answer_photo(file_id, caption="✅ Фото сохранено. Товар добавлен в каталог.", reply_markup=admin_menu())
+
+
+@router.message(AddProduct.image_url, F.document)
+async def add_product_image_document(message: Message, state: FSMContext):
+    document = message.document
+    mime = (document.mime_type or "").lower()
+    if mime not in {"image/png", "image/webp"}:
+        await message.answer("Для прозрачного фона отправьте PNG или WebP именно как документ. Другие форматы можно отправить обычным фото.")
+        return
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        session.add(Product(
+            name=data["name"], price=data["price"], category=data["category"],
+            description=data["description"], image_file_id=document.file_id, image_url=None
+        ))
+        await session.commit()
+    await state.clear()
+    await message.answer("✅ Изображение с прозрачностью сохранено. Товар добавлен в каталог.", reply_markup=admin_menu())
 
 
 @router.message(AddProduct.image_url, F.text)
@@ -759,6 +780,30 @@ async def edit_product_photo(message: Message, state: FSMContext):
         await session.commit()
     await state.clear()
     await message.answer_photo(message.photo[-1].file_id, caption="✅ Фотография товара обновлена.", reply_markup=admin_menu())
+
+
+@router.message(EditProduct.value, F.document)
+async def edit_product_image_document(message: Message, state: FSMContext):
+    data = await state.get_data()
+    if data.get("field") != "image_url":
+        await message.answer("Для этого поля отправьте текстовое значение.")
+        return
+    document = message.document
+    mime = (document.mime_type or "").lower()
+    if mime not in {"image/png", "image/webp"}:
+        await message.answer("Для сохранения прозрачности отправьте PNG или WebP как документ.")
+        return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(data["product_id"]))
+        if product is None:
+            await state.clear()
+            await message.answer("Товар не найден.")
+            return
+        product.image_file_id = document.file_id
+        product.image_url = None
+        await session.commit()
+    await state.clear()
+    await message.answer("✅ Новое изображение с прозрачным фоном сохранено для существующего товара.", reply_markup=admin_menu())
 
 
 @router.message(Command("add"))
