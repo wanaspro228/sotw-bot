@@ -14,17 +14,18 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Product, Order, PromoCode, Category
+from app.models import Product, Order, PromoCode, Category, TelegramUser, AdminUser
 from app.schemas import OrderPayload
 from app.services import create_order
-from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule
+from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule, AdminManagement
 
 router = Router()
 logger = logging.getLogger(__name__)
+dynamic_admin_ids: set[int] = set()
 
 
 def is_admin(user_id: int) -> bool:
-    return user_id in settings.admins
+    return user_id in (settings.admins | dynamic_admin_ids)
 
 
 def shop_keyboard() -> InlineKeyboardMarkup:
@@ -43,8 +44,21 @@ def welcome_text() -> str:
     )
 
 
+async def register_telegram_user(user):
+    async with SessionLocal() as session:
+        record = await session.get(TelegramUser, user.id)
+        if record is None:
+            record = TelegramUser(telegram_user_id=user.id)
+            session.add(record)
+        record.username = user.username
+        record.first_name = user.first_name
+        record.last_name = user.last_name
+        await session.commit()
+
+
 @router.message(CommandStart())
 async def start(message: Message, state: FSMContext):
+    await register_telegram_user(message.from_user)
     await state.clear()
     # Keep /start lightweight and reliable: no remote image fetch.
     await message.answer(welcome_text(), reply_markup=shop_keyboard())
@@ -52,6 +66,7 @@ async def start(message: Message, state: FSMContext):
 
 @router.message(Command("help"))
 async def help_command(message: Message, state: FSMContext):
+    await register_telegram_user(message.from_user)
     await state.set_state(Support.waiting_question)
     await message.answer(
         "🆘 Поддержка Smoke on the Water\n\n"
@@ -142,7 +157,16 @@ async def order_status(callback: CallbackQuery):
     except Exception:
         logger.exception("Could not notify customer for order %s", order_id_raw)
     if callback.message:
-        await callback.message.edit_reply_markup(reply_markup=next_keyboard)
+        current_text = callback.message.text or callback.message.caption or ""
+        labels = {"accepted": "✅ Принят", "rejected": "❌ Отклонён", "closed": "📦 Закрыт"}
+        updated_text = re.sub(r"Статус:.*", f"Статус: {labels[new_status]}", current_text)
+        try:
+            if callback.message.text is not None:
+                await callback.message.edit_text(updated_text, reply_markup=next_keyboard)
+            else:
+                await callback.message.edit_caption(caption=updated_text, reply_markup=next_keyboard)
+        except Exception:
+            logger.exception("Could not update order message #%s in admin group", order_id_raw)
     await callback.answer("Заказ закрыт" if new_status == "closed" else "Статус обновлён")
 
 
@@ -376,6 +400,7 @@ def admin_menu() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="➕ Добавить товар", callback_data="admin:add")],
         [InlineKeyboardButton(text="📦 Список товаров / изменить", callback_data="admin:list")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
+        [InlineKeyboardButton(text="👥 Администраторы", callback_data="admins:list")],
     ])
 
 
@@ -458,7 +483,7 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
     prompts = {
         "name": "Отправьте новое название товара:",
         "price": "Отправьте новую цену целым числом в рублях:",
-        "image_url": "Отправьте прямую публичную HTTPS-ссылку на изображение товара. Чтобы убрать картинку, отправьте -.",
+        "image_url": "Отправьте фотографию товара как фото (не файлом). Чтобы убрать картинку, отправьте -.",
         "category": "Отправьте категорию: pod (Поды), ashka (Одноразки), juice (Жидкости).",
     }
     await callback.answer()
@@ -529,23 +554,37 @@ async def add_category(message: Message, state: FSMContext):
 async def add_description(message: Message, state: FSMContext):
     description = "" if message.text.strip() == "-" else message.text.strip()
     await state.update_data(description=description[:2000]); await state.set_state(AddProduct.image_url)
-    await message.answer("Отправьте прямую публичную HTTPS-ссылку на картинку товара или - если без картинки.")
+    await message.answer("📸 Отправьте фотографию товара как фото. Если без фото — отправьте -.")
+
+
+@router.message(AddProduct.image_url, F.photo)
+async def add_product_photo(message: Message, state: FSMContext):
+    file_id = message.photo[-1].file_id
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        session.add(Product(
+            name=data["name"], price=data["price"], category=data["category"],
+            description=data["description"], image_file_id=file_id, image_url=None
+        ))
+        await session.commit()
+    await state.clear()
+    await message.answer_photo(file_id, caption="✅ Фото сохранено. Товар добавлен в каталог.", reply_markup=admin_menu())
 
 
 @router.message(AddProduct.image_url, F.text)
-async def add_image_url(message: Message, state: FSMContext):
-    value = message.text.strip()
-    image_url = None if value == "-" else value
-    if image_url:
-        parsed = urlparse(image_url)
-        if parsed.scheme != "https" or not parsed.netloc:
-            await message.answer("Нужна прямая HTTPS-ссылка на изображение (или -)."); return
+async def add_product_without_photo(message: Message, state: FSMContext):
+    if message.text.strip() != "-":
+        await message.answer("Пришлите фотографию как фото или отправьте - чтобы добавить товар без изображения.")
+        return
     data = await state.get_data()
     async with SessionLocal() as session:
-        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_url=image_url))
+        session.add(Product(
+            name=data["name"], price=data["price"], category=data["category"],
+            description=data["description"], image_url=None, image_file_id=None
+        ))
         await session.commit()
     await state.clear()
-    await message.answer("✅ Товар добавлен в каталог.", reply_markup=admin_menu())
+    await message.answer("✅ Товар добавлен без фотографии.", reply_markup=admin_menu())
 
 
 @router.message(EditProduct.value, F.text)
@@ -562,12 +601,10 @@ async def edit_product_value(message: Message, state: FSMContext):
             await message.answer("Цена должна быть целым числом от 1 до 10000000."); return
         parsed_value = int(value)
     elif field == "image_url":
-        if value == "-": parsed_value = None
-        else:
-            parsed = urlparse(value)
-            if parsed.scheme != "https" or not parsed.netloc:
-                await message.answer("Нужна прямая публичная HTTPS-ссылка или - чтобы убрать картинку."); return
-            parsed_value = value
+        if value != "-":
+            await message.answer("Отправьте фотографию как фото или - чтобы убрать изображение.")
+            return
+        parsed_value = None
     elif field == "category":
         aliases = {"поды": "pod", "под": "pod", "одноразки": "ashka", "ашки": "ashka", "жидкости": "juice", "жидкость": "juice"}
         parsed_value = aliases.get(value.lower(), value.lower())
@@ -580,9 +617,30 @@ async def edit_product_value(message: Message, state: FSMContext):
         if product is None:
             await state.clear(); await message.answer("Товар не найден."); return
         setattr(product, field, parsed_value)
+        if field == "image_url":
+            product.image_file_id = None
         await session.commit()
     await state.clear()
     await message.answer("✅ Изменения сохранены. Обновите каталог в Mini App.", reply_markup=admin_menu())
+
+
+@router.message(EditProduct.value, F.photo)
+async def edit_product_photo(message: Message, state: FSMContext):
+    data = await state.get_data()
+    if data.get("field") != "image_url":
+        await message.answer("Для этого поля отправьте текстовое значение.")
+        return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(data["product_id"]))
+        if product is None:
+            await state.clear()
+            await message.answer("Товар не найден.")
+            return
+        product.image_file_id = message.photo[-1].file_id
+        product.image_url = None
+        await session.commit()
+    await state.clear()
+    await message.answer_photo(message.photo[-1].file_id, caption="✅ Фотография товара обновлена.", reply_markup=admin_menu())
 
 
 @router.message(Command("add"))
