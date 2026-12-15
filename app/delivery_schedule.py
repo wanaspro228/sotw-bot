@@ -1,5 +1,5 @@
 import logging
-from datetime import date
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -20,11 +20,8 @@ def delivery_window(day_text: str) -> str:
 
 async def refresh_daily_delivery_schedule(bot):
     """Create or edit today's pinned delivery schedule."""
-    today = date.today().isoformat()
     try:
-        today = __import__("datetime").datetime.now(
-            ZoneInfo(settings.delivery_timezone)
-        ).date().isoformat()
+        today = datetime.now(ZoneInfo(settings.delivery_timezone)).date().isoformat()
         async with SessionLocal() as session:
             admin_rows = await session.scalars(select(AdminUser.telegram_user_id))
             admin_ids = settings.admins | set(admin_rows.all())
