@@ -39,10 +39,11 @@ def shop_keyboard() -> InlineKeyboardMarkup:
 def welcome_text(user) -> str:
     name = user.first_name or user.username or "друг"
     return (
-        f"Привет, {name}! 👋\nДобро пожаловать в Smoke on the Water!\n\n"
-        "🆘 /help — связаться с поддержкой.\n\n"
+        f"Привет, {name}! 👋\n"
+        "Добро пожаловать в Smoke on the Water!\n\n"
         "Выберите товары в каталоге, добавьте их в корзину и оформите заказ. "
-        "Статус заказа можно посмотреть в разделе «Мои заказы». 18+"
+        "Статус заказа можно посмотреть в разделе «Мои заказы». 18+\n\n"
+        "🆘 /help — связаться с поддержкой."
     )
 
 
