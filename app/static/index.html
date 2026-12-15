@@ -76,6 +76,13 @@
     <button class="nav-item" data-tab="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span>Профиль</button>
   </nav>
 
+  <dialog id="productDialog" class="product-dialog">
+    <div class="product-detail-shell">
+      <button type="button" class="close" id="closeProductDialog" aria-label="Закрыть">×</button>
+      <div id="productDetailContent"></div>
+    </div>
+  </dialog>
+
   <dialog id="checkoutDialog">
     <form id="checkoutForm" class="checkout">
       <button type="button" class="close" id="closeDialog">×</button>
@@ -91,6 +98,6 @@
     </form>
   </dialog>
   <div id="toast" role="status"></div>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=product-detail-1"></script>
 </body>
 </html>
