@@ -11,27 +11,43 @@ logger = logging.getLogger(__name__)
 
 
 def _persistent_sqlite_url(database_url: str) -> str:
-    """Move relative SQLite databases into Amvera's persistent volume.
+    """Keep SQLite data on Amvera's durable /data volume.
 
-    Amvera mounts its durable volume at /data. Outside Amvera, use ./data.
-    Existing relative databases are copied once so an upgrade does not start
-    with an empty catalog when the old file is still present.
+    Relative and non-persistent absolute SQLite paths are redirected to the
+    mounted volume. An existing database is copied only when the destination
+    does not exist, preserving data during the first upgrade and every restart.
+    Outside Amvera, relative paths use ./data for local persistence.
     """
     url = make_url(database_url)
     if not url.drivername.startswith("sqlite") or not url.database or url.database == ":memory:":
         return database_url
 
     database_path = Path(url.database)
-    if database_path.is_absolute():
-        return database_url
+    amvera_mount = Path("/data")
+    has_amvera_volume = amvera_mount.is_dir()
 
-    persistent_dir = Path("/data") if Path("/data").is_dir() else Path("./data")
-    persistent_dir.mkdir(parents=True, exist_ok=True)
-    target = persistent_dir / database_path
+    if database_path.is_absolute():
+        if not has_amvera_volume:
+            return database_url
+        try:
+            database_path.relative_to(amvera_mount)
+            return database_url
+        except ValueError:
+            # An absolute path outside /data may point to the ephemeral
+            # container filesystem. Move it to the persistent volume.
+            target = amvera_mount / database_path.name
+    else:
+        persistent_dir = amvera_mount if has_amvera_volume else Path("./data")
+        target = persistent_dir / database_path
+
     target.parent.mkdir(parents=True, exist_ok=True)
 
     legacy_source = database_path
-    if legacy_source.exists() and legacy_source.resolve() != target.resolve() and not target.exists():
+    if not legacy_source.is_absolute():
+        legacy_source = Path.cwd() / legacy_source
+
+    # Never overwrite the persistent copy on restart.
+    if legacy_source.is_file() and legacy_source.resolve() != target.resolve() and not target.exists():
         shutil.copy2(legacy_source, target)
         logger.info("Copied existing SQLite database from %s to persistent storage %s", legacy_source, target)
 
