@@ -120,6 +120,8 @@ async def create_order(
         promo = await session.scalar(select(PromoCode).where(PromoCode.code == promo_code, PromoCode.active.is_(True)))
         if promo is None:
             raise ValueError("Промокод не найден или отключён")
+        if promo.assigned_user_id is not None and promo.assigned_user_id != user.id:
+            raise ValueError("Этот промокод выдан другому пользователю")
         if promo.max_uses is not None and promo.uses >= promo.max_uses:
             raise ValueError("Лимит использований промокода исчерпан")
         discount_amount = total * promo.discount_percent // 100
