@@ -10,6 +10,7 @@ class ProductOut(BaseModel):
     category: str
     description: str = ""
     image_url: str | None = None
+    image_file_id: str | None = None
 
 
 class OrderItem(BaseModel):

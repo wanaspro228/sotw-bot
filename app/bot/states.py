@@ -39,3 +39,7 @@ class CourierMessage(StatesGroup):
 
 class CourierReschedule(StatesGroup):
     waiting_date = State()
+
+
+class AdminManagement(StatesGroup):
+    identifier = State()

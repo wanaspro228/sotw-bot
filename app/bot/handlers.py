@@ -10,21 +10,23 @@ from aiogram.types import (
     Message, CallbackQuery, InlineKeyboardMarkup,
     InlineKeyboardButton, WebAppInfo,
 )
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Product, Order, PromoCode, Category
+from app.models import Product, Order, PromoCode, Category, TelegramUser, AdminUser
 from app.schemas import OrderPayload
 from app.services import create_order
-from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule
+from app.delivery_schedule import refresh_daily_delivery_schedule
+from app.bot.states import AddProduct, EditProduct, Support, PromoAdmin, CategoryAdmin, CategoryProductAdd, CourierMessage, CourierReschedule, AdminManagement
 
 router = Router()
 logger = logging.getLogger(__name__)
+dynamic_admin_ids: set[int] = set()
 
 
 def is_admin(user_id: int) -> bool:
-    return user_id in settings.admins
+    return user_id in (settings.admins | dynamic_admin_ids)
 
 
 def shop_keyboard() -> InlineKeyboardMarkup:
@@ -43,8 +45,24 @@ def welcome_text() -> str:
     )
 
 
+async def register_telegram_user(user):
+    async with SessionLocal() as session:
+        record = await session.get(TelegramUser, user.id)
+        if record is None:
+            record = TelegramUser(telegram_user_id=user.id)
+            session.add(record)
+        record.username = user.username
+        record.first_name = user.first_name
+        record.last_name = user.last_name
+        admin_record = await session.get(AdminUser, user.id)
+        if admin_record is not None:
+            admin_record.username = user.username
+        await session.commit()
+
+
 @router.message(CommandStart())
 async def start(message: Message, state: FSMContext):
+    await register_telegram_user(message.from_user)
     await state.clear()
     # Keep /start lightweight and reliable: no remote image fetch.
     await message.answer(welcome_text(), reply_markup=shop_keyboard())
@@ -52,6 +70,7 @@ async def start(message: Message, state: FSMContext):
 
 @router.message(Command("help"))
 async def help_command(message: Message, state: FSMContext):
+    await register_telegram_user(message.from_user)
     await state.set_state(Support.waiting_question)
     await message.answer(
         "🆘 Поддержка Smoke on the Water\n\n"
@@ -142,7 +161,17 @@ async def order_status(callback: CallbackQuery):
     except Exception:
         logger.exception("Could not notify customer for order %s", order_id_raw)
     if callback.message:
-        await callback.message.edit_reply_markup(reply_markup=next_keyboard)
+        current_text = callback.message.text or callback.message.caption or ""
+        labels = {"accepted": "✅ Принят", "rejected": "❌ Отклонён", "closed": "📦 Закрыт"}
+        updated_text = re.sub(r"Статус:.*", f"Статус: {labels[new_status]}", current_text)
+        try:
+            if callback.message.text is not None:
+                await callback.message.edit_text(updated_text, reply_markup=next_keyboard)
+            else:
+                await callback.message.edit_caption(caption=updated_text, reply_markup=next_keyboard)
+        except Exception:
+            logger.exception("Could not update order message #%s in admin group", order_id_raw)
+    await refresh_daily_delivery_schedule(callback.bot)
     await callback.answer("Заказ закрыт" if new_status == "closed" else "Статус обновлён")
 
 
@@ -237,6 +266,7 @@ async def courier_reschedule_save(message: Message, state: FSMContext):
         user_id = order.telegram_user_id
         order_id = order.id
         await session.commit()
+    await refresh_daily_delivery_schedule(message.bot)
     await message.bot.send_message(user_id, f"📅 Курьер перенёс доставку заказа #{order_id} на {raw}. Ориентировочное время: {_delivery_window(raw)}.")
     await message.answer(f"✅ Доставка заказа #{order_id} перенесена на {raw} ({_delivery_window(raw)}).")
     await state.clear()
@@ -271,6 +301,7 @@ async def customer_reschedule_decision(callback: CallbackQuery):
             return
         user_id = order.telegram_user_id
         await session.commit()
+    await refresh_daily_delivery_schedule(callback.bot)
     await callback.bot.send_message(user_id, f"📦 Заказ #{order_id}. {status_text}")
     if callback.message:
         await callback.message.edit_reply_markup(reply_markup=None)
@@ -376,6 +407,7 @@ def admin_menu() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="➕ Добавить товар", callback_data="admin:add")],
         [InlineKeyboardButton(text="📦 Список товаров / изменить", callback_data="admin:list")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
+        [InlineKeyboardButton(text="👥 Администраторы", callback_data="admins:list")],
     ])
 
 
@@ -430,7 +462,7 @@ async def admin_product_callback(callback: CallbackQuery):
         product = await session.get(Product, int(raw_id))
         if product is None:
             await callback.answer("Товар не найден", show_alert=True); return
-        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nКартинка: {product.image_url or 'не задана'}"
+        title = f"📦 {product.name}\nЦена: {product.price} ₽\nКатегория: {product.category}\nКартинка: {'фото загружено' if product.image_file_id else product.image_url or 'не задана'}"
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Название", callback_data=f"admin:edit:{raw_id}:name"), InlineKeyboardButton(text="Цена", callback_data=f"admin:edit:{raw_id}:price")],
         [InlineKeyboardButton(text="Картинка", callback_data=f"admin:edit:{raw_id}:image_url"), InlineKeyboardButton(text="Категория", callback_data=f"admin:edit:{raw_id}:category")],
@@ -458,7 +490,7 @@ async def admin_edit_callback(callback: CallbackQuery, state: FSMContext):
     prompts = {
         "name": "Отправьте новое название товара:",
         "price": "Отправьте новую цену целым числом в рублях:",
-        "image_url": "Отправьте прямую публичную HTTPS-ссылку на изображение товара. Чтобы убрать картинку, отправьте -.",
+        "image_url": "Отправьте фотографию товара как фото (не файлом). Чтобы убрать картинку, отправьте -.",
         "category": "Отправьте категорию: pod (Поды), ashka (Одноразки), juice (Жидкости).",
     }
     await callback.answer()
@@ -529,23 +561,37 @@ async def add_category(message: Message, state: FSMContext):
 async def add_description(message: Message, state: FSMContext):
     description = "" if message.text.strip() == "-" else message.text.strip()
     await state.update_data(description=description[:2000]); await state.set_state(AddProduct.image_url)
-    await message.answer("Отправьте прямую публичную HTTPS-ссылку на картинку товара или - если без картинки.")
+    await message.answer("📸 Отправьте фотографию товара как фото. Если без фото — отправьте -.")
+
+
+@router.message(AddProduct.image_url, F.photo)
+async def add_product_photo(message: Message, state: FSMContext):
+    file_id = message.photo[-1].file_id
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        session.add(Product(
+            name=data["name"], price=data["price"], category=data["category"],
+            description=data["description"], image_file_id=file_id, image_url=None
+        ))
+        await session.commit()
+    await state.clear()
+    await message.answer_photo(file_id, caption="✅ Фото сохранено. Товар добавлен в каталог.", reply_markup=admin_menu())
 
 
 @router.message(AddProduct.image_url, F.text)
-async def add_image_url(message: Message, state: FSMContext):
-    value = message.text.strip()
-    image_url = None if value == "-" else value
-    if image_url:
-        parsed = urlparse(image_url)
-        if parsed.scheme != "https" or not parsed.netloc:
-            await message.answer("Нужна прямая HTTPS-ссылка на изображение (или -)."); return
+async def add_product_without_photo(message: Message, state: FSMContext):
+    if message.text.strip() != "-":
+        await message.answer("Пришлите фотографию как фото или отправьте - чтобы добавить товар без изображения.")
+        return
     data = await state.get_data()
     async with SessionLocal() as session:
-        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_url=image_url))
+        session.add(Product(
+            name=data["name"], price=data["price"], category=data["category"],
+            description=data["description"], image_url=None, image_file_id=None
+        ))
         await session.commit()
     await state.clear()
-    await message.answer("✅ Товар добавлен в каталог.", reply_markup=admin_menu())
+    await message.answer("✅ Товар добавлен без фотографии.", reply_markup=admin_menu())
 
 
 @router.message(EditProduct.value, F.text)
@@ -562,12 +608,10 @@ async def edit_product_value(message: Message, state: FSMContext):
             await message.answer("Цена должна быть целым числом от 1 до 10000000."); return
         parsed_value = int(value)
     elif field == "image_url":
-        if value == "-": parsed_value = None
-        else:
-            parsed = urlparse(value)
-            if parsed.scheme != "https" or not parsed.netloc:
-                await message.answer("Нужна прямая публичная HTTPS-ссылка или - чтобы убрать картинку."); return
-            parsed_value = value
+        if value != "-":
+            await message.answer("Отправьте фотографию как фото или - чтобы убрать изображение.")
+            return
+        parsed_value = None
     elif field == "category":
         aliases = {"поды": "pod", "под": "pod", "одноразки": "ashka", "ашки": "ashka", "жидкости": "juice", "жидкость": "juice"}
         parsed_value = aliases.get(value.lower(), value.lower())
@@ -580,9 +624,30 @@ async def edit_product_value(message: Message, state: FSMContext):
         if product is None:
             await state.clear(); await message.answer("Товар не найден."); return
         setattr(product, field, parsed_value)
+        if field == "image_url":
+            product.image_file_id = None
         await session.commit()
     await state.clear()
     await message.answer("✅ Изменения сохранены. Обновите каталог в Mini App.", reply_markup=admin_menu())
+
+
+@router.message(EditProduct.value, F.photo)
+async def edit_product_photo(message: Message, state: FSMContext):
+    data = await state.get_data()
+    if data.get("field") != "image_url":
+        await message.answer("Для этого поля отправьте текстовое значение.")
+        return
+    async with SessionLocal() as session:
+        product = await session.get(Product, int(data["product_id"]))
+        if product is None:
+            await state.clear()
+            await message.answer("Товар не найден.")
+            return
+        product.image_file_id = message.photo[-1].file_id
+        product.image_url = None
+        await session.commit()
+    await state.clear()
+    await message.answer_photo(message.photo[-1].file_id, caption="✅ Фотография товара обновлена.", reply_markup=admin_menu())
 
 
 @router.message(Command("add"))
@@ -620,6 +685,7 @@ def admin_menu() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="📦 Товары по категориям", callback_data="cats:products")],
         [InlineKeyboardButton(text="🗂 Управление категориями", callback_data="cats:manage")],
         [InlineKeyboardButton(text="🎟 Промокоды", callback_data="promo:list")],
+        [InlineKeyboardButton(text="👥 Администраторы", callback_data="admins:list")],
     ])
 
 def _category_keyboard(categories, prefix):
@@ -729,6 +795,7 @@ async def category_product_detail(callback: CallbackQuery):
         category = await session.scalar(select(Category).where(Category.key == product.category))
         cat_name = category.name if category else product.category
     rows = [
+        [InlineKeyboardButton(text="✏️ Изменить данные / фото", callback_data=f"admin:product:{raw}")],
         [InlineKeyboardButton(text="↔️ Переместить в категорию", callback_data=f"cats:move:{raw}")],
         [InlineKeyboardButton(text="🗑 Удалить товар", callback_data=f"admin:delete:{raw}")],
         [InlineKeyboardButton(text="⬅️ К списку товаров", callback_data="cats:products")],
@@ -808,15 +875,125 @@ async def category_product_add_description(message: Message, state: FSMContext):
         await message.answer("Сначала выберите категорию кнопкой выше."); return
     description = "" if message.text.strip() == "-" else message.text.strip()[:2000]
     await state.update_data(description=description); await state.set_state(CategoryProductAdd.image_url)
-    await message.answer("Отправьте прямую HTTPS-ссылку на изображение или - без картинки:")
+    await message.answer("📸 Отправьте фотографию товара как фото или - без картинки:")
+
+@router.message(CategoryProductAdd.image_url, F.photo)
+async def category_product_add_photo(message: Message, state: FSMContext):
+    data = await state.get_data()
+    file_id = message.photo[-1].file_id
+    async with SessionLocal() as session:
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_file_id=file_id))
+        await session.commit()
+    await state.clear()
+    await message.answer_photo(file_id, caption="✅ Товар с фотографией добавлен.", reply_markup=admin_menu())
+
 
 @router.message(CategoryProductAdd.image_url, F.text)
-async def category_product_add_image(message: Message, state: FSMContext):
-    value = message.text.strip(); image_url = None if value == "-" else value
-    if image_url:
-        parsed = urlparse(image_url)
-        if parsed.scheme != "https" or not parsed.netloc: await message.answer("Нужна прямая HTTPS-ссылка или -."); return
+async def category_product_add_without_photo(message: Message, state: FSMContext):
+    if message.text.strip() != "-":
+        await message.answer("Отправьте фотографию как фото или - без картинки.")
+        return
     data = await state.get_data()
     async with SessionLocal() as session:
-        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"], image_url=image_url)); await session.commit()
-    await state.clear(); await message.answer("✅ Товар добавлен в выбранную категорию.", reply_markup=admin_menu())
+        session.add(Product(name=data["name"], price=data["price"], category=data["category"], description=data["description"]))
+        await session.commit()
+    await state.clear()
+    await message.answer("✅ Товар добавлен без фотографии.", reply_markup=admin_menu())
+
+
+# --- Dynamic administrator management ---
+@router.callback_query(F.data == "admins:list")
+async def admins_list(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    async with SessionLocal() as session:
+        rows = (await session.scalars(select(AdminUser).order_by(AdminUser.telegram_user_id))).all()
+    lines = [f"• {row.username and '@' + row.username or 'без username'} — <code>{row.telegram_user_id}</code>" for row in rows]
+    fixed = [f"• <code>{uid}</code> — основной администратор (из настроек)" for uid in sorted(settings.admins)]
+    body = "\n".join(fixed + lines) or "Администраторов пока нет."
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="➕ Добавить по ID / username", callback_data="admins:add")],
+        [InlineKeyboardButton(text="➖ Удалить администратора", callback_data="admins:remove")],
+        [InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")],
+    ])
+    await callback.message.edit_text("👥 Администраторы\n\n" + body, reply_markup=keyboard, parse_mode="HTML")
+    await callback.answer()
+
+
+@router.callback_query(F.data.in_({"admins:add", "admins:remove"}))
+async def admins_manage_start(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    action = "add" if callback.data == "admins:add" else "remove"
+    await state.set_state(AdminManagement.identifier)
+    await state.update_data(admin_action=action)
+    await callback.answer()
+    prompt = (
+        "Отправьте Telegram ID или @username пользователя. Для добавления по username пользователь должен хотя бы один раз запустить бота командой /start."
+        if action == "add"
+        else "Отправьте Telegram ID или @username администратора, которого нужно удалить."
+    )
+    await callback.message.answer(prompt)
+
+
+@router.message(AdminManagement.identifier, F.text)
+async def admins_manage_apply(message: Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        return
+    raw = message.text.strip()
+    data = await state.get_data()
+    action = data.get("admin_action")
+    async with SessionLocal() as session:
+        if raw.isdigit():
+            user = await session.get(TelegramUser, int(raw))
+            user_id = int(raw)
+            username = user.username if user else None
+        else:
+            username_key = raw.removeprefix("@").strip().lower()
+            user = await session.scalar(
+                select(TelegramUser).where(func.lower(TelegramUser.username) == username_key)
+            )
+            if user is None:
+                await message.answer("Пользователь не найден. Попросите его открыть бота и отправить /start, затем повторите.")
+                return
+            user_id = user.telegram_user_id
+            username = user.username
+
+        if action == "add":
+            if user_id in settings.admins:
+                await state.clear()
+                await message.answer("Этот пользователь уже является основным администратором.", reply_markup=admin_menu())
+                return
+            existing = await session.get(AdminUser, user_id)
+            if existing is not None:
+                await state.clear()
+                await message.answer("Этот пользователь уже администратор.", reply_markup=admin_menu())
+                return
+            session.add(AdminUser(telegram_user_id=user_id, username=username, added_by=message.from_user.id))
+            result = f"✅ Администратор добавлен: @{username}" if username else f"✅ Администратор добавлен: {user_id}"
+        elif action == "remove":
+            if user_id in settings.admins:
+                await message.answer("Основного администратора из настроек удалить нельзя. Измените ADMIN_IDS в Amvera.")
+                return
+            record = await session.get(AdminUser, user_id)
+            if record is None:
+                await message.answer("Такой дополнительный администратор не найден.")
+                return
+            await session.delete(record)
+            result = f"✅ Администратор удалён: @{username}" if username else f"✅ Администратор удалён: {user_id}"
+        else:
+            await state.clear()
+            await message.answer("Действие не распознано.")
+            return
+        await session.commit()
+    if action == "add":
+        dynamic_admin_ids.add(user_id)
+    else:
+        dynamic_admin_ids.discard(user_id)
+    await state.clear()
+    await message.answer(result, reply_markup=admin_menu())
+
+
