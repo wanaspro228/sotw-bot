@@ -8,6 +8,8 @@ class ProductOut(BaseModel):
     name: str
     price: int
     category: str
+    category_name: str = ""
+    brand: str = ""
     description: str = ""
     image_url: str | None = None
     image_file_id: str | None = None

@@ -54,3 +54,7 @@ class PersonalPromoAdmin(StatesGroup):
     discount = State()
     limit = State()
     user = State()
+
+
+class BrandAdmin(StatesGroup):
+    name = State()

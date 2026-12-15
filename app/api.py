@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_telegram_user
 from app.db import get_session
-from app.models import Product, Order, PromoCode, Category
+from app.models import Product, Order, PromoCode, Category, Brand
 from app.config import settings
 from app.services import create_order
 from app.schemas import OrderPayload, ProductOut
@@ -41,6 +41,7 @@ def delivery_window(day_text: str) -> str:
 @app.get("/api/products", response_model=list[ProductOut])
 async def get_products(
     category: str | None = None,
+    brand: str | None = Query(default=None, max_length=120),
     q: str | None = Query(default=None, max_length=100),
     session: AsyncSession = Depends(get_session),
 ):
@@ -48,13 +49,18 @@ async def get_products(
     if category:
         category = category.strip().lower()
         stmt = stmt.where(Product.category == category)
+    if brand:
+        stmt = stmt.where(Product.description.ilike(brand.strip()))
     if q:
-        stmt = stmt.where(Product.name.ilike(f"%{q.strip()}%"))
+        term = f"%{q.strip()}%"
+        stmt = stmt.where((Product.name.ilike(term)) | (Product.description.ilike(term)))
     result = await session.scalars(stmt)
     products = result.all()
+    categories = {row.key: row.name for row in (await session.scalars(select(Category))).all()}
     return [
         {
             "id": p.id, "name": p.name, "price": p.price, "category": p.category,
+            "category_name": categories.get(p.category, p.category), "brand": p.description or "",
             "description": p.description or "",
             "image_url": f"/api/products/{p.id}/image?v={p.image_file_id[-12:]}" if p.image_file_id else p.image_url,
             "image_file_id": p.image_file_id,
@@ -67,6 +73,15 @@ async def get_products(
 async def get_categories(session: AsyncSession = Depends(get_session)):
     rows = await session.scalars(select(Category).order_by(Category.id.asc()))
     return [{"key": row.key, "name": row.name} for row in rows]
+
+
+@app.get("/api/brands")
+async def get_brands(session: AsyncSession = Depends(get_session)):
+    rows = (await session.scalars(select(Brand).order_by(Brand.name))).all()
+    names = {row.name for row in rows}
+    legacy = (await session.scalars(select(Product.description).where(Product.description.is_not(None), Product.description != "").distinct())).all()
+    names.update(str(name).strip() for name in legacy if str(name).strip())
+    return [{"name": name} for name in sorted(names, key=str.casefold)]
 
 
 @app.post("/api/promo/validate")
@@ -192,7 +207,7 @@ async def get_product(product_id: int, session: AsyncSession = Depends(get_sessi
         raise HTTPException(status_code=404, detail="Товар не найден")
     return {
         "id": product.id, "name": product.name, "price": product.price,
-        "category": product.category, "description": product.description or "",
+        "category": product.category, "category_name": (await session.scalar(select(Category.name).where(Category.key == product.category))) or product.category, "brand": product.description or "", "description": product.description or "",
         "image_url": f"/api/products/{product.id}/image?v={product.image_file_id[-12:]}" if product.image_file_id else product.image_url,
         "image_file_id": product.image_file_id,
     }
