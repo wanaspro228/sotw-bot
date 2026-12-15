@@ -1146,3 +1146,8 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
   margin:0!important;
 }
 .hero-quote .quote-floater{display:none!important}
+
+
+/* Quote panel contains text only: remove any remaining decorative pseudo-elements */
+.hero-quote::before,.hero-quote::after,
+.hero-quote .quote-floater,.hero-quote .quote-garland{display:none!important;content:none!important}
