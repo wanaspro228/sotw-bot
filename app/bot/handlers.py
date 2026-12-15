@@ -1177,7 +1177,7 @@ async def broadcast_cancel_callback(callback: CallbackQuery, state: FSMContext):
 
 
 @router.callback_query(F.data.startswith("broadcast:confirm:"))
-async def broadcast_confirm(callback: CallbackQuery):
+async def broadcast_confirm(callback: CallbackQuery, state: FSMContext):
     if not is_admin(callback.from_user.id):
         await callback.answer("Недостаточно прав", show_alert=True)
         return
@@ -1191,7 +1191,8 @@ async def broadcast_confirm(callback: CallbackQuery):
         await callback.answer("Некорректные данные сообщения. Начните рассылку заново.", show_alert=True)
         return
 
-    # Remove the buttons immediately to prevent double-clicks / duplicate sends.
+    # Remove the FSM state and buttons immediately to prevent stale drafts / duplicate sends.
+    await state.clear()
     await callback.answer("Рассылка запущена")
     if callback.message:
         try:
