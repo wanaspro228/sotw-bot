@@ -525,3 +525,26 @@ main{
 @media(prefers-reduced-motion:reduce){
   .product:before{animation:none}
 }
+
+
+/* Mobile two-column product cards: soft smoke image + blue purchase panel */
+.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:22px 11px!important;align-items:stretch}
+.product{min-width:0;display:flex;flex-direction:column;gap:0;overflow:visible;animation:none!important;transform:none;filter:none!important}
+.product:hover{transform:none;filter:none!important}
+.product:before{inset:0 -8px auto;height:clamp(145px,42vw,225px);opacity:.8;filter:blur(20px);animation:none!important;background:radial-gradient(ellipse at 18% 44%,rgba(211,219,224,.72),transparent 42%),radial-gradient(ellipse at 76% 34%,rgba(164,179,188,.62),transparent 45%),radial-gradient(ellipse at 52% 82%,rgba(192,205,212,.45),transparent 48%)}
+.product-art{height:clamp(145px,42vw,225px)!important;min-height:0!important;width:100%;border:0!important;border-radius:44% 56% 48% 52% / 24% 25% 19% 23%!important;overflow:hidden!important;clip-path:none!important;background:radial-gradient(ellipse at 50% 45%,rgba(201,211,217,.32),transparent 66%),radial-gradient(ellipse at 50% 85%,rgba(130,159,174,.22),transparent 65%),linear-gradient(145deg,rgba(137,153,163,.16),rgba(40,67,82,.08))!important;box-shadow:none!important;filter:none!important}
+.product-art:before{inset:4% 2%;width:auto;height:auto;border-radius:48%;opacity:.58!important;filter:blur(24px)!important;animation:none!important;background:radial-gradient(ellipse at 28% 42%,rgba(221,227,231,.7),transparent 48%),radial-gradient(ellipse at 72% 54%,rgba(168,185,194,.58),transparent 52%)!important}
+.product-art img{inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;padding:7px!important;border-radius:0!important;transform:none!important;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))!important}
+.product-art .favorite{top:5px!important;right:5px!important;width:30px!important;height:30px!important;font-size:18px!important}
+.product-info{display:flex;flex-direction:column;flex:1;min-height:0!important;margin-top:-2px;padding:10px 10px 11px!important;border:1px solid rgba(135,194,218,.22);border-radius:15px;background:linear-gradient(155deg,#1d6686,#10425e);box-shadow:inset 0 1px rgba(255,255,255,.13),0 8px 18px rgba(0,0,0,.2)}
+.product-name{order:0;min-height:32px!important;padding:0!important;margin:0 0 7px!important;font-size:13px!important;line-height:1.28!important;color:#f1f8fb!important}
+.product-desc{display:none!important}
+.product-buy-row{order:1;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto}
+.product-price{min-width:0;margin:0!important;font-size:clamp(14px,3.8vw,18px)!important;line-height:1.1;color:#d5f1fc!important;overflow-wrap:anywhere}
+.add-btn{float:none!important;flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:auto!important;min-width:0;height:33px!important;margin:0!important;padding:0 9px!important;border:1px solid rgba(213,241,252,.45)!important;border-radius:10px!important;background:linear-gradient(135deg,#83c8e3,#398db1)!important;color:#092536!important;font-size:10px!important;font-weight:800!important;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.16)!important}
+@media(min-width:560px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:32px 22px!important}.product-art{height:clamp(230px,30vw,320px)!important}.product:before{height:clamp(230px,30vw,320px)}.product-info{padding:14px 15px!important}.product-name{font-size:16px!important;min-height:40px!important}.product-price{font-size:20px!important}.add-btn{height:39px!important;padding:0 14px!important;font-size:13px!important}}
+@media(max-width:360px){.product-grid{gap:18px 8px!important}.product-info{padding:8px 7px 9px!important}.product-name{font-size:12px!important}.add-btn{padding:0 6px!important;font-size:9px!important}}
+/* Reduce costly continuously animated blurred layers that can flash on mobile GPUs */
+body:before,body:after,.ambient,.ambient-smoke,.ambient-water,.brand-mark,.hero,.hero:after,.hero-orbit,.orbit-one,.orbit-two,.product,.product:before,.product-art:before{animation:none!important}
+.topbar,.bottom-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.product-grid{contain:layout style}
