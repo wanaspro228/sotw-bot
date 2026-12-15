@@ -857,3 +857,12 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 .holiday-garland span:nth-child(9){top:9px!important}
 .topbar{top:0!important}
 .hero{margin-top:0!important}
+
+
+/* Product category and brand labels + compact search filters */
+.product-meta{display:flex;flex-direction:column;gap:3px;margin:-3px 0 9px;color:#a9c1cd;font-size:10px;line-height:1.25;min-height:24px}
+.product-meta span:first-child{color:#8fc5dc;font-weight:700}
+.product-meta span:last-child{color:#d2dde3}
+.search-filters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.search-filters select{width:100%;min-width:0;padding:11px 12px;border:1px solid #355262;border-radius:11px;background:#142630;color:#edf4f7;font:600 12px var(--font-ui);color-scheme:dark}
+@media(max-width:360px){.search-filters{gap:6px}.search-filters select{padding:10px 7px;font-size:11px}}
