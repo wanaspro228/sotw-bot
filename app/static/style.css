@@ -292,3 +292,50 @@ body,button,input{font-family:var(--font-ui)}
 .order-reschedule input{min-width:0;flex:1;padding:9px;border-radius:10px;border:1px solid #416579;background:#102633;color:#eef8fc;color-scheme:dark}
 .order-reschedule button{padding:10px 12px;border:1px solid #75c9e8;border-radius:10px;background:#1d6687;color:#effaff;font-weight:700;font-size:11px}
 .order-reschedule button:disabled{opacity:.55}
+
+
+/* Product cards: larger imagery with a subtle edge bleed */
+main{max-width:860px;padding-left:12px;padding-right:12px}
+.product-grid{gap:28px 16px}
+.product{min-width:0;overflow:visible}
+.product-art{
+  height:232px;
+  overflow:visible;
+  isolation:isolate;
+  border-radius:23px;
+  margin:0;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 15px 34px rgba(0,0,0,.28);
+}
+.product-art img{
+  position:relative;
+  display:block;
+  width:108%;
+  height:108%;
+  max-width:none;
+  max-height:none;
+  padding:0;
+  object-fit:cover;
+  object-position:center;
+  border-radius:25px;
+  transform:translate(-3.7%,-3.7%);
+  filter:drop-shadow(0 13px 20px rgba(0,0,0,.34));
+  transition:transform .35s ease,filter .35s ease;
+}
+.product:hover .product-art img{
+  transform:translate(-3.7%,-4.8%) scale(1.015);
+  filter:drop-shadow(0 16px 23px rgba(0,0,0,.42));
+}
+.product-info{padding:14px 3px 0}
+.product-price{font-size:21px;margin-bottom:7px}
+.product-name{font-size:15px;line-height:1.35;min-height:40px}
+.product-desc{font-size:12px;line-height:1.4;min-height:18px}
+.add-btn{width:39px;height:39px;font-size:25px}
+@media(min-width:600px){
+  .product-art{height:285px}
+  .product-grid{gap:32px 22px}
+  .product-info{padding-top:16px}
+}
+@media(max-width:380px){
+  .product-art{height:205px}
+  .product-grid{gap:24px 11px}
+}
