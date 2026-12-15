@@ -10,7 +10,7 @@ from aiogram.types import (
     Message, CallbackQuery, InlineKeyboardMarkup,
     InlineKeyboardButton, WebAppInfo,
 )
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.config import settings
 from app.db import SessionLocal
