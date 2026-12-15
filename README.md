@@ -23,12 +23,20 @@ python -m app.main
 
 The API serves the Mini App at `/` and catalog at `/api/products`.
 
+## Persistent database on Amvera
+
+The Amvera configuration mounts persistent storage at `/data`. SQLite databases configured with a relative path (including the existing `sqlite+aiosqlite:///./sotw.db` setting) are now stored under that mount as `/data/sotw.db`. On first startup after this update, if the old `./sotw.db` file is still present and the persistent copy does not exist, the application copies it once before opening the database. This preserves existing users, products, categories, promo codes, orders, and admin records instead of starting from an empty database.
+
+Do not remove the Amvera persistence mount or point `DATABASE_URL` at a temporary container path. For a remote database, use a supported SQLAlchemy async URL and install its matching async driver.
+
+Locally, relative SQLite paths are stored in `./data` instead.
+
 ## Environment variables
 - `BOT_TOKEN`: Telegram bot token from BotFather.
 - `ADMIN_GROUP_ID`: admin group chat ID.
 - `ADMIN_IDS`: comma-separated numeric Telegram user IDs allowed to manage products and orders.
 - `WEBAPP_URL`: public HTTPS URL serving the Mini App.
-- `DATABASE_URL`: SQLAlchemy async database URL.
+- `DATABASE_URL`: SQLAlchemy async database URL. Relative SQLite paths are redirected to persistent storage automatically.
 - `API_HOST` and `API_PORT`: API bind address and port.
 - `START_IMAGE_URL`: optional public HTTPS image URL sent with the /start welcome message.
 
@@ -39,4 +47,3 @@ The Mini App sends its raw `Telegram.WebApp.initData` in the `X-Telegram-Init-Da
 - If a real bot token was ever committed, revoke it in @BotFather and issue a new one. Removing `.env` from the current branch does not erase it from earlier Git history.
 - Telegram Mini Apps require HTTPS in production.
 - This starter does not implement full age/identity verification. Before listing age-restricted products, implement legally compliant age verification, delivery restrictions, tax handling, and local regulatory checks for every market served.
-- Product image upload/management is not included.
