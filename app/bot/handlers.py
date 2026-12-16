@@ -876,6 +876,49 @@ async def add_command(message: Message, state: FSMContext):
     await message.answer("Введите название нового товара:")
 
 
+@router.message(Command("remove"))
+async def remove_wishlist_command(message: Message):
+    if message.chat.type not in {"group", "supergroup"} or message.chat.id != settings.admin_group_id:
+        await message.reply("Удалять товары из списка можно только в рабочей группе.")
+        return
+    parts = (message.text or "").split()
+    if len(parts) < 2:
+        await message.reply("Формат: /remove название [количество]\nБез количества позиция удаляется целиком.")
+        return
+    quantity_raw = None
+    # Последний числовой аргумент — количество; всё между командой и ним — название.
+    if len(parts) >= 3 and parts[-1].isdigit():
+        quantity_raw = int(parts[-1])
+        name = " ".join(parts[1:-1]).strip()
+    else:
+        name = " ".join(parts[1:]).strip()
+    if not name or len(name) > 160:
+        await message.reply("Укажите корректное название товара (до 160 символов).")
+        return
+    if quantity_raw is not None and not 1 <= quantity_raw <= 100000:
+        await message.reply("Количество должно быть целым числом от 1 до 100000.")
+        return
+    async with SessionLocal() as session:
+        item = await session.scalar(
+            select(GroupWishItem).where(
+                GroupWishItem.chat_id == message.chat.id,
+                func.lower(GroupWishItem.name) == name.lower(),
+            )
+        )
+        if item is None:
+            await message.reply(f"Товар «{name}» не найден в списке.")
+            return
+        if quantity_raw is None or quantity_raw >= item.quantity:
+            removed = item.quantity
+            await session.delete(item)
+            result = f"🗑 Удалено: {item.name} — {removed} шт. Позиция убрана из списка."
+        else:
+            item.quantity -= quantity_raw
+            result = f"➖ Уменьшено: {item.name} на {quantity_raw} шт. Осталось: {item.quantity} шт."
+        await session.commit()
+    await message.reply(result)
+
+
 @router.message(Command("wishlist", "list"))
 async def wishlist_command(message: Message):
     if message.chat.type not in {"group", "supergroup"} or message.chat.id != settings.admin_group_id:
