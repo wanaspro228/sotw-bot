@@ -1257,3 +1257,166 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 /* Keep the quote card free of decorative snowflakes. */
 .hero:before{content:none!important;display:none!important;animation:none!important}
 .hero-quote:before,.hero-quote:after{content:none!important;display:none!important}
+
+
+/* Uncharted swamp palette: deep moss, dark water and drifting vapor */
+:root{
+  --bg:#08140f;
+  --panel:#101f18;
+  --panel-2:#1a2b20;
+  --purple:#789b50;
+  --purple-2:#b4c98a;
+  --pink:#a7bd78;
+  --muted:#9aaa8b;
+  --text:#edf3e6;
+  --line:#344b35;
+  --glow:rgba(117,160,75,.25);
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(49,83,42,.35),transparent 42%),
+    radial-gradient(ellipse at 85% 58%,rgba(24,73,48,.26),transparent 46%),
+    linear-gradient(180deg,#17211a 0%,#0d1a13 34%,#07120d 100%)!important;
+  color:#edf3e6!important;
+}
+.ambient-smoke{
+  top:-145px!important;
+  height:490px!important;
+  opacity:.4!important;
+  filter:blur(42px)!important;
+  background:
+    radial-gradient(ellipse at 15% 58%,rgba(190,201,174,.58),transparent 39%),
+    radial-gradient(ellipse at 43% 28%,rgba(151,168,139,.42),transparent 43%),
+    radial-gradient(ellipse at 78% 53%,rgba(205,211,183,.36),transparent 40%),
+    radial-gradient(ellipse at 95% 18%,rgba(107,137,94,.28),transparent 36%)!important;
+  animation:mistMove 21s ease-in-out infinite alternate!important;
+}
+.ambient-water{
+  bottom:-185px!important;
+  height:480px!important;
+  opacity:.62!important;
+  filter:blur(38px)!important;
+  background:
+    radial-gradient(ellipse at 18% 83%,rgba(39,94,49,.86),transparent 53%),
+    radial-gradient(ellipse at 55% 95%,rgba(57,111,52,.72),transparent 48%),
+    radial-gradient(ellipse at 88% 78%,rgba(23,75,49,.82),transparent 46%)!important;
+  animation:tideMove 16s ease-in-out infinite alternate!important;
+}
+.topbar{
+  background:rgba(9,22,14,.82)!important;
+  border-bottom-color:rgba(158,190,126,.18)!important;
+}
+.brand-mark{
+  background:linear-gradient(145deg,#c1d69b,#537b42 62%,#203f2b)!important;
+  border-color:#c5d9a7!important;
+  box-shadow:0 7px 25px rgba(111,157,72,.25),inset 0 1px 0 #fff8!important;
+}
+.brand-copy small,.eyebrow{color:#b6ca8e!important}
+.icon-btn{
+  background:rgba(25,48,31,.94)!important;
+  border-color:#486443!important;
+}
+.hero{
+  background:
+    radial-gradient(ellipse at 78% 8%,rgba(194,207,167,.34),transparent 37%),
+    radial-gradient(ellipse at 12% 112%,rgba(66,111,47,.72),transparent 52%),
+    linear-gradient(132deg,#40513a 0%,#203b2a 52%,#10251b 100%)!important;
+  border-color:rgba(181,207,145,.28)!important;
+  box-shadow:0 22px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.12)!important;
+}
+.hero h1 em{color:#d1e4a6!important;text-shadow:0 5px 25px rgba(153,190,99,.25)!important}
+.hero p{color:#d5dfc9!important}
+.hero-orbit{border-color:rgba(210,230,180,.2)!important}
+.orbit-two{border-color:rgba(194,220,150,.32)!important}
+.hero-quote{border-color:rgba(182,207,143,.2)!important}
+.category{
+  background:rgba(17,35,23,.9)!important;
+  border-color:rgba(145,177,113,.25)!important;
+  color:#e4ecd9!important;
+}
+.category.active{
+  background:linear-gradient(120deg,#789c4e,#355d35)!important;
+  border-color:#b6d18b!important;
+  box-shadow:0 8px 24px rgba(91,137,58,.28)!important;
+}
+.product-art{
+  background:
+    radial-gradient(ellipse at 50% 105%,rgba(79,132,54,.28),transparent 56%),
+    linear-gradient(145deg,#263d2b,#102219)!important;
+  border-color:rgba(147,184,111,.23)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.05),0 12px 30px rgba(0,0,0,.32)!important;
+}
+.product-art:before{background:#8aa95a!important;opacity:.16!important}
+.product-price{color:#c3df91!important}
+.product-desc,.product-brand{color:#b5c99a!important}
+.add-btn,.primary-btn{
+  background:linear-gradient(110deg,#83a954,#426d3d)!important;
+  border-color:#b6d18b!important;
+  box-shadow:0 8px 22px rgba(94,145,59,.25),inset 0 1px rgba(255,255,255,.2)!important;
+}
+.favorite.on{color:#c6e18e!important}
+.search-wrap input,.search-filters select{
+  background:#102219!important;
+  border-color:#3a5938!important;
+  color:#edf3e6!important;
+}
+.bottom-nav{
+  background:rgba(7,20,13,.95)!important;
+  border-top-color:rgba(128,169,91,.3)!important;
+}
+.nav-item.selected{color:#c5df96!important;text-shadow:0 0 16px rgba(145,187,94,.3)!important}
+.nav-item i{background:#638b43!important}
+dialog,.product-dialog{
+  background:#12251a!important;
+  border-color:#4b6840!important;
+  color:#edf3e6!important;
+}
+dialog::backdrop{background:rgba(2,10,5,.82)!important}
+.checkout input{
+  background:#1b3021!important;
+  border-color:#486344!important;
+  color:#f0f4e9!important;
+}
+.profile-card,.order-card{
+  background:linear-gradient(135deg,#203726,#102017)!important;
+  border-color:#3d5a39!important;
+}
+.profile-avatar{background:#426b39!important;border-color:#b6d18b!important}
+.profile-stat{
+  background:#102219!important;
+  border-color:#344e34!important;
+}
+.profile-stat b,.order-total{color:#c5df96!important}
+.order-status{background:#2b4430!important}
+.status-accepted{color:#c7e49b!important;background:#29452d!important}
+.status-closed{color:#a6e0a7!important;background:#193b25!important}
+#toast{background:#172d1d!important;border-color:#587447!important}
+.cart-row,.cart-footer{
+  background:linear-gradient(135deg,rgba(31,54,36,.96),rgba(14,31,20,.97))!important;
+  border-color:rgba(144,178,109,.26)!important;
+}
+.cart-thumb,.cart-empty-icon{
+  background:linear-gradient(145deg,#36563a,#152a1c)!important;
+  border-color:rgba(172,207,130,.25)!important;
+  color:#d5e7b6!important;
+}
+.quantity-control button,.secondary-btn{
+  background:#29462e!important;
+  border-color:#64834b!important;
+  color:#e5f0d7!important;
+}
+.detail-image{background:#1b3020!important;border-color:#4b6840!important}
+.detail-brand{color:#c0d99a!important}
+.detail-description-title{color:#eaf1df!important}
+.detail-bottom{border-top-color:rgba(174,205,139,.18)!important}
+@keyframes mistMove{
+  from{transform:translate3d(-3%,0,0) scale(1)}
+  to{transform:translate3d(4%,16px,0) scale(1.09)}
+}
+@keyframes tideMove{
+  from{transform:translate3d(2%,0,0) scaleX(1)}
+  to{transform:translate3d(-3%,-14px,0) scaleX(1.06)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ambient-smoke,.ambient-water{animation:none!important}
+}
