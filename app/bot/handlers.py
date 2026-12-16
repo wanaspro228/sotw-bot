@@ -881,17 +881,17 @@ async def remove_wishlist_command(message: Message):
     if message.chat.type not in {"group", "supergroup"} or message.chat.id != settings.admin_group_id:
         await message.reply("Удалять товары из списка можно только в рабочей группе.")
         return
-    parts = (message.text or "").split(maxsplit=2)
+    parts = (message.text or "").split()
     if len(parts) < 2:
         await message.reply("Формат: /remove название [количество]\nБез количества позиция удаляется целиком.")
         return
-    name = parts[1] if len(parts) == 2 else parts[1]
     quantity_raw = None
-    # Последний аргумент считается количеством, если он целое число.
-    if len(parts) == 3 and parts[2].isdigit():
-        quantity_raw = int(parts[2])
-    elif len(parts) == 3:
-        name = f"{parts[1]} {parts[2]}"
+    # Последний числовой аргумент — количество; всё между командой и ним — название.
+    if len(parts) >= 3 and parts[-1].isdigit():
+        quantity_raw = int(parts[-1])
+        name = " ".join(parts[1:-1]).strip()
+    else:
+        name = " ".join(parts[1:]).strip()
     if not name or len(name) > 160:
         await message.reply("Укажите корректное название товара (до 160 символов).")
         return
