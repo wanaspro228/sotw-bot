@@ -54,7 +54,8 @@ async def daily_competition_report(bot: Bot):
             async with SessionLocal() as session:
                 existing = await session.get(DailyCompetitionReport, report_date)
                 competition = await session.get(CompetitionState, 1)
-                if existing is None and competition is not None:
+                competition_finished = competition is not None and datetime.utcnow() >= competition.ends_at
+                if existing is None and competition is not None and not competition_finished:
                     orders = (await session.scalars(select(Order).where(
                         Order.status == "closed",
                         Order.created_at >= competition.started_at,
@@ -64,8 +65,12 @@ async def daily_competition_report(bot: Bot):
                     for order in orders:
                         try:
                             parsed = json.loads(order.items_json)
-                            positions = len(parsed) if isinstance(parsed, list) else 0
-                        except (TypeError, json.JSONDecodeError):
+                            positions = sum(
+                                max(0, int(item.get("quantity", 1) or 0))
+                                for item in parsed
+                                if isinstance(item, dict)
+                            ) if isinstance(parsed, list) else 0
+                        except (TypeError, ValueError, json.JSONDecodeError):
                             positions = 0
                         if positions:
                             entry = scores.setdefault(order.telegram_user_id, {"toys": 0, "orders": 0})
@@ -91,7 +96,7 @@ async def daily_competition_report(bot: Bot):
                     body = "\n".join(lines) if lines else "Пока нет участников с успешно завершёнными заказами."
                     report = (
                         f"🎄 НОВОГОДНИЙ РЕЙТИНГ · {report_date}\n\n{body}\n\n"
-                        "Только успешно завершённые заказы. Каждая позиция в заказе = 1 игрушка. "
+                        "Только успешно завершённые заказы. Каждая единица товара = 1 игрушка. "
                         "Финиш конкурса — 1 января 2027 года."
                     )
                     try:
