@@ -1870,3 +1870,35 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
 @media(prefers-reduced-motion:reduce){
   .evergreen-logo .tree-light{animation:none!important}
 }
+
+
+/* Match every tree bauble's glow intensity to the logo star */
+.evergreen-logo .tree-light{
+  opacity:1!important;
+  stroke:#fff2bd!important;
+  stroke-width:.35!important;
+  animation:treeStarMatchedGlow 1.7s ease-in-out infinite alternate!important;
+}
+.evergreen-logo .light-yellow{
+  fill:#fff34d!important;
+  filter:drop-shadow(0 0 2px #ffe58a) drop-shadow(0 0 4px rgba(255,215,100,.8))!important;
+}
+.evergreen-logo .light-red{
+  fill:#ff263f!important;
+  filter:drop-shadow(0 0 2px #ffe58a) drop-shadow(0 0 4px rgba(255,215,100,.8))!important;
+}
+.evergreen-logo .light-orange{
+  fill:#ff7b18!important;
+  filter:drop-shadow(0 0 2px #ffe58a) drop-shadow(0 0 4px rgba(255,215,100,.8))!important;
+}
+.evergreen-logo .light-blue{
+  fill:#19bfff!important;
+  filter:drop-shadow(0 0 2px #ffe58a) drop-shadow(0 0 4px rgba(255,215,100,.8))!important;
+}
+@keyframes treeStarMatchedGlow{
+  from{opacity:.9}
+  to{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .evergreen-logo .tree-light{animation:none!important;opacity:1!important}
+}
