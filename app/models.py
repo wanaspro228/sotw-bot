@@ -93,3 +93,16 @@ class DailySchedule(Base):
     delivery_date: Mapped[str] = mapped_column(String(10), primary_key=True)
     message_id: Mapped[int] = mapped_column(Integer, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class CompetitionState(Base):
+    __tablename__ = "competition_state"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class DailyCompetitionReport(Base):
+    __tablename__ = "daily_competition_reports"
+    report_date: Mapped[str] = mapped_column(String(10), primary_key=True)
+    message_id: Mapped[int] = mapped_column(Integer, nullable=False)

@@ -181,6 +181,144 @@ async def order_status(callback: CallbackQuery):
 
 
 
+# --- Admin order history and manual status management ---
+ORDER_STATUS_LABELS = {
+    "pending": "⏳ Ожидает подтверждения",
+    "accepted": "✅ Принят",
+    "rejected": "❌ Отклонён",
+    "closed": "📦 Успешно / закрыт",
+}
+
+
+async def show_admin_orders(callback: CallbackQuery, page: int = 0):
+    page = max(0, page)
+    page_size = 8
+    async with SessionLocal() as session:
+        total = await session.scalar(select(func.count(Order.id))) or 0
+        orders = (await session.scalars(
+            select(Order).order_by(Order.created_at.desc(), Order.id.desc())
+            .offset(page * page_size).limit(page_size)
+        )).all()
+        rows = [[InlineKeyboardButton(
+            text=f"#{order.id} · {order.customer_name[:22]} · {ORDER_STATUS_LABELS.get(order.status, order.status)}",
+            callback_data=f"admin:order:{order.id}",
+        )] for order in orders]
+    nav = []
+    if page > 0:
+        nav.append(InlineKeyboardButton(text="← Новее", callback_data=f"admin:orders:page:{page-1}"))
+    if (page + 1) * page_size < total:
+        nav.append(InlineKeyboardButton(text="Старее →", callback_data=f"admin:orders:page:{page+1}"))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton(text="⬅️ В админ-панель", callback_data="admin:back")])
+    if callback.message:
+        await callback.message.edit_text(
+            f"📦 Заказы · всего: {total}\nВыберите заказ, чтобы изменить его статус:",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
+        )
+    await callback.answer()
+
+
+async def show_admin_order(callback: CallbackQuery, order_id: int):
+    async with SessionLocal() as session:
+        order = await session.get(Order, order_id)
+        if order is None:
+            await callback.answer("Заказ не найден", show_alert=True)
+            return
+        try:
+            items = json.loads(order.items_json)
+            if not isinstance(items, list):
+                items = []
+        except (TypeError, json.JSONDecodeError):
+            items = []
+        item_lines = [f"• {item.get('name', 'Товар')} × {int(item.get('quantity', 0) or 0)}" for item in items]
+        created = order.created_at.strftime("%d.%m.%Y %H:%M") if order.created_at else "—"
+        body = (
+            f"📦 Заказ #{order.id}\nКлиент: {order.customer_name}\n"
+            f"Telegram ID: {order.telegram_user_id}\nСоздан: {created}\n"
+            f"Статус: {ORDER_STATUS_LABELS.get(order.status, order.status)}\n"
+            f"Позиции:\n" + ("\n".join(item_lines) if item_lines else "—") +
+            f"\nСумма: {order.total}"
+        )
+        rows = [[InlineKeyboardButton(
+            text=("✓ " if order.status == status else "") + ORDER_STATUS_LABELS[status],
+            callback_data=f"admin:orderstatus:{order.id}:{status}",
+        )] for status in ("pending", "accepted", "rejected", "closed")]
+        rows.append([InlineKeyboardButton(text="← К списку заказов", callback_data="admin:orders")])
+    if callback.message:
+        await callback.message.edit_text(body, reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await callback.answer()
+
+
+@router.callback_query(F.data == "admin:orders")
+async def admin_orders_open(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    await show_admin_orders(callback, 0)
+
+
+@router.callback_query(F.data.startswith("admin:orders:page:"))
+async def admin_orders_page(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    raw = callback.data.rsplit(":", 1)[-1]
+    if not raw.isdigit():
+        await callback.answer("Некорректная страница", show_alert=True)
+        return
+    await show_admin_orders(callback, int(raw))
+
+
+@router.callback_query(F.data.startswith("admin:order:"))
+async def admin_order_open(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    raw = callback.data.rsplit(":", 1)[-1]
+    if not raw.isdigit():
+        await callback.answer("Некорректный ID", show_alert=True)
+        return
+    await show_admin_order(callback, int(raw))
+
+
+@router.callback_query(F.data.startswith("admin:orderstatus:"))
+async def admin_order_set_status(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+    try:
+        _, _, order_id_raw, new_status = callback.data.split(":", 3)
+        order_id = int(order_id_raw)
+        if new_status not in ORDER_STATUS_LABELS:
+            raise ValueError
+    except (ValueError, TypeError):
+        await callback.answer("Некорректный статус", show_alert=True)
+        return
+    async with SessionLocal() as session:
+        order = await session.get(Order, order_id)
+        if order is None:
+            await callback.answer("Заказ не найден", show_alert=True)
+            return
+        old_status = order.status
+        order.status = new_status
+        user_id = order.telegram_user_id
+        await session.commit()
+    if old_status != new_status:
+        customer_text = {
+            "pending": f"⏳ Статус заказа #{order_id} изменён: ожидает подтверждения.",
+            "accepted": f"✅ Заказ #{order_id} принят.",
+            "rejected": f"❌ Заказ #{order_id} отклонён.",
+            "closed": f"🎉 Заказ #{order_id} успешно завершён. Спасибо за покупку!",
+        }[new_status]
+        try:
+            await callback.bot.send_message(user_id, customer_text)
+        except Exception:
+            logger.info("Could not notify customer %s about manual order status change", user_id)
+    await refresh_daily_delivery_schedule(callback.bot)
+    await show_admin_order(callback, order_id)
+
+
 
 # --- Courier tools and delivery rescheduling ---
 def _delivery_window(day_text: str) -> str:
@@ -1031,6 +1169,7 @@ async def brand_select_for_new_product(callback: CallbackQuery, state: FSMContex
 # Dynamic category administration
 def admin_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📦 Заказы · изменить статус", callback_data="admin:orders")],
         [InlineKeyboardButton(text="📣 РАССЫЛКА", callback_data="broadcast:start")],
         [InlineKeyboardButton(text="➕ Добавить товар", callback_data="cats:add_product")],
         [InlineKeyboardButton(text="📦 Товары по категориям", callback_data="cats:products")],

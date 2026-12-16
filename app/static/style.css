@@ -1955,3 +1955,18 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
 @media(prefers-reduced-motion:reduce){
   .topbar:after{animation:none!important;opacity:1!important}
 }
+
+
+/* New Year order contest ornaments */
+.contest-stat b{color:#f2d879;text-shadow:0 0 8px rgba(242,216,121,.28)}
+.profile-tree .contest-ornament{
+  position:absolute;z-index:4;display:block;width:7px;height:7px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.82);
+  box-shadow:0 0 5px currentColor,0 0 10px currentColor,0 0 15px rgba(255,255,255,.3);
+  animation:contestOrnamentGlow 1.8s ease-in-out var(--ornament-delay,0s) infinite alternate;
+}
+@keyframes contestOrnamentGlow{
+  from{filter:brightness(.88);transform:scale(.92)}
+  to{filter:brightness(1.45);transform:scale(1.14)}
+}
+@media(prefers-reduced-motion:reduce){.profile-tree .contest-ornament{animation:none}}

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_telegram_user
 from app.db import get_session
-from app.models import Product, Order, PromoCode, Category, Brand
+from app.models import Product, Order, PromoCode, Category, Brand, CompetitionState
 from app.config import settings
 from app.services import create_order
 from app.schemas import OrderPayload, ProductOut
@@ -244,6 +244,22 @@ async def get_me(
     orders_count = await session.scalar(
         select(func.count(Order.id)).where(Order.telegram_user_id == user["id"])
     )
+    competition = await session.get(CompetitionState, 1)
+    competition_toys = 0
+    if competition is not None:
+        completed_orders = await session.scalars(select(Order).where(
+            Order.telegram_user_id == user["id"],
+            Order.status == "closed",
+            Order.created_at >= competition.started_at,
+            Order.created_at < competition.ends_at,
+        ))
+        for order in completed_orders.all():
+            try:
+                items = json.loads(order.items_json)
+                if isinstance(items, list):
+                    competition_toys += len(items)
+            except (TypeError, json.JSONDecodeError):
+                continue
     return {
         "id": user["id"],
         "first_name": user.get("first_name", ""),
@@ -251,6 +267,8 @@ async def get_me(
         "username": user.get("username"),
         "photo_url": user.get("photo_url"),
         "orders_count": orders_count or 0,
+        "competition_toys": competition_toys,
+        "competition_ends_at": competition.ends_at.isoformat() if competition else "2027-01-01T00:00:00",
     }
 
 
