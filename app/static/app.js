@@ -178,7 +178,7 @@
       }
     } catch(e) { card.innerHTML=`<div class="empty">${esc(e.message)}</div>`; $("profileOrderCount").textContent="—"; if($("profileTreeCount"))$("profileTreeCount").textContent="—"; }
   }
-  const statusLabels={pending:["Ожидает подтверждения","pending"],accepted:["Принят","accepted"],closed:["Закрыт","closed"],rejected:["Отклонён","rejected"]};
+  const statusLabels={pending:["Ожидает подтверждения","pending"],accepted:["Принят","accepted"],closed:["Успешно","closed"],rejected:["Отклонён","rejected"]};
   function renderOrders() {
     const root=$("ordersList");if(!root)return;
     if(!state.orders.length){root.innerHTML='<div class="empty">У вас пока нет заказов</div>';return;}
