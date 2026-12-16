@@ -1822,3 +1822,51 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
 .hero-quote{width:100%!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;box-sizing:border-box!important}
 .hero-quote .quote-copy{display:block!important;width:100%!important;margin:0 auto!important;text-align:center!important;text-indent:0!important}
 @media(prefers-reduced-motion:reduce){.evergreen-logo .tree-light{animation:none!important}}
+
+
+/* Small New Year additions: brighter ornaments and a quiet light garland */
+.evergreen-logo .tree-trunk{
+  fill:#9a7650!important;
+  stroke:#d0a875!important;
+  stroke-width:.35!important;
+}
+.evergreen-logo .tree-star{
+  fill:#ffe58a!important;
+  stroke:#fff2bd!important;
+  stroke-width:.35!important;
+  filter:drop-shadow(0 0 2px #ffe58a) drop-shadow(0 0 4px rgba(255,215,100,.8))!important;
+}
+.evergreen-logo .tree-light{
+  stroke:rgba(255,255,255,.9)!important;
+  stroke-width:.45!important;
+  animation:treeLightGlowBright 1.7s ease-in-out infinite alternate!important;
+}
+.evergreen-logo .light-yellow{fill:#fff34d!important;filter:drop-shadow(0 0 3px #fff34d) drop-shadow(0 0 6px rgba(255,243,77,.85))!important}
+.evergreen-logo .light-red{fill:#ff263f!important;filter:drop-shadow(0 0 3px #ff263f) drop-shadow(0 0 6px rgba(255,38,63,.8))!important}
+.evergreen-logo .light-orange{fill:#ff7b18!important;filter:drop-shadow(0 0 3px #ff7b18) drop-shadow(0 0 6px rgba(255,123,24,.85))!important}
+.evergreen-logo .light-blue{fill:#19bfff!important;filter:drop-shadow(0 0 3px #19bfff) drop-shadow(0 0 6px rgba(25,191,255,.85))!important}
+.evergreen-logo .light-yellow{animation-delay:0s!important}
+.evergreen-logo .light-red{animation-delay:.3s!important}
+.evergreen-logo .light-orange{animation-delay:.6s!important}
+.evergreen-logo .light-blue{animation-delay:.9s!important}
+@keyframes treeLightGlowBright{from{opacity:.78}to{opacity:1}}
+.topbar{position:sticky!important;isolation:isolate}
+.topbar:after{
+  content:""!important;
+  position:absolute!important;
+  left:13px!important;right:13px!important;bottom:2px!important;
+  height:5px!important;pointer-events:none!important;
+  background:
+    radial-gradient(circle at 5% 50%,#ffe65b 0 2px,transparent 2.7px),
+    radial-gradient(circle at 20% 50%,#ff4a54 0 2px,transparent 2.7px),
+    radial-gradient(circle at 35% 50%,#ff9b35 0 2px,transparent 2.7px),
+    radial-gradient(circle at 50% 50%,#39c5ff 0 2px,transparent 2.7px),
+    radial-gradient(circle at 65% 50%,#ffe65b 0 2px,transparent 2.7px),
+    radial-gradient(circle at 80% 50%,#ff4a54 0 2px,transparent 2.7px),
+    radial-gradient(circle at 95% 50%,#39c5ff 0 2px,transparent 2.7px)!important;
+  opacity:.88!important;
+  filter:drop-shadow(0 0 3px rgba(255,220,110,.48))!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .evergreen-logo .tree-light{animation:none!important}
+}
