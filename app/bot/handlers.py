@@ -186,7 +186,7 @@ ORDER_STATUS_LABELS = {
     "pending": "⏳ Ожидает подтверждения",
     "accepted": "✅ Принят",
     "rejected": "❌ Отклонён",
-    "closed": "📦 Успешно / закрыт",
+    "closed": "🎉 Успешно",
 }
 
 
