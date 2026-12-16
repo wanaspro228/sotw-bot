@@ -266,7 +266,9 @@ async def get_me(
         "last_name": user.get("last_name", ""),
         "username": user.get("username"),
         "photo_url": user.get("photo_url"),
-        "orders_count": orders_count or 0,\n        "competition_toys": competition_toys,\n        "competition_ends_at": competition.ends_at.isoformat() if competition else "2027-01-01T00:00:00",
+        "orders_count": orders_count or 0,
+        "competition_toys": competition_toys,
+        "competition_ends_at": competition.ends_at.isoformat() if competition else "2027-01-01T00:00:00",
     }
 
 
