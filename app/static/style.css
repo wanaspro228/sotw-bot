@@ -1806,3 +1806,19 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
   transform:none!important;
 }
 .brand-mark svg{width:35px!important;height:35px!important}
+
+/* Centered quote panel and classic evergreen with tiny colored lights */
+.brand-mark .evergreen-logo{width:35px!important;height:35px!important;overflow:visible}
+.evergreen-logo .tree-top{fill:#b5c9b8}
+.evergreen-logo .tree-mid{fill:#87a99a}
+.evergreen-logo .tree-low{fill:#587f72}
+.evergreen-logo .tree-trunk{fill:#62503e}
+.evergreen-logo .tree-light{stroke:rgba(255,255,255,.55);stroke-width:.35;animation:treeLightGlow 2.8s ease-in-out infinite alternate}
+.evergreen-logo .light-yellow{fill:#ffe36a;filter:drop-shadow(0 0 2px #ffe36a)}
+.evergreen-logo .light-red{fill:#ff5962;filter:drop-shadow(0 0 2px #ff5962);animation-delay:.45s}
+.evergreen-logo .light-orange{fill:#ff9b45;filter:drop-shadow(0 0 2px #ff9b45);animation-delay:.9s}
+.evergreen-logo .light-blue{fill:#55bfff;filter:drop-shadow(0 0 2px #55bfff);animation-delay:1.35s}
+@keyframes treeLightGlow{from{opacity:.68}to{opacity:1}}
+.hero-quote{width:100%!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;box-sizing:border-box!important}
+.hero-quote .quote-copy{display:block!important;width:100%!important;margin:0 auto!important;text-align:center!important;text-indent:0!important}
+@media(prefers-reduced-motion:reduce){.evergreen-logo .tree-light{animation:none!important}}
