@@ -1420,3 +1420,222 @@ dialog::backdrop{background:rgba(2,10,5,.82)!important}
 @media(prefers-reduced-motion:reduce){
   .ambient-smoke,.ambient-water{animation:none!important}
 }
+
+
+/* Visual cleanup guided by the supplied anti-template reference.
+   Keep the swamp identity, remove generic UI effects and visual noise. */
+:root{
+  --bg:#0b1710!important;
+  --panel:#142219!important;
+  --panel-2:#1b2b1d!important;
+  --text:#e7ecdf!important;
+  --muted:#a9b39f!important;
+  --line:#354735!important;
+  --glow:transparent!important;
+  --font-ui:"PT Sans",Arial,sans-serif!important;
+  --font-display:"Cormorant Garamond",Georgia,serif!important;
+}
+html,body{
+  background:#0b1710!important;
+  color:#e7ecdf!important;
+  font-family:"PT Sans",Arial,sans-serif!important;
+}
+body{background-image:none!important}
+button,input,select,textarea{font-family:"PT Sans",Arial,sans-serif!important}
+button{transition:none!important}
+button:hover,.product:hover,.product:hover .product-art img,.nav-item:hover .nav-icon{
+  transform:none!important;
+  filter:none!important;
+  box-shadow:none!important;
+}
+.topbar{
+  background:#0d1b12!important;
+  border-bottom:1px solid #293b2b!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+.brand-mark{
+  width:42px!important;height:42px!important;
+  border-radius:9px!important;
+  background:#1b3020!important;
+  border:1px solid #526b43!important;
+  box-shadow:none!important;
+  animation:none!important;
+}
+.brand-mark svg{width:29px;height:29px;display:block}
+.brand-copy small{letter-spacing:.11em!important;color:#a6b991!important}
+.icon-btn{
+  border-radius:8px!important;
+  background:#17271b!important;
+  border-color:#3a5036!important;
+  box-shadow:none!important;
+}
+.hero{
+  min-height:0!important;
+  padding:15px 16px!important;
+  margin:12px 0 19px!important;
+  border-radius:9px!important;
+  background:#203b29!important;
+  border:1px solid #40583a!important;
+  box-shadow:none!important;
+  animation:none!important;
+}
+.hero:after,.hero-orbit,.orbit-one,.orbit-two{display:none!important}
+.hero-quote{
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.hero h1 em{color:#c3d6a0!important;text-shadow:none!important}
+.categories{gap:7px!important}
+.category{
+  border-radius:7px!important;
+  background:#142319!important;
+  border:1px solid #354a32!important;
+  color:#dce5d2!important;
+  box-shadow:none!important;
+}
+.category.active{
+  background:#46633a!important;
+  color:#fff!important;
+  border-color:#78945c!important;
+  box-shadow:none!important;
+}
+.section-head h2{
+  font-family:"Cormorant Garamond",Georgia,serif!important;
+  font-size:25px!important;
+  letter-spacing:0!important;
+}
+.product-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:23px 13px!important;
+}
+.product,.product:before{
+  animation:none!important;
+  transition:none!important;
+  filter:none!important;
+}
+.product:before{display:none!important}
+.product-art{
+  height:clamp(145px,42vw,225px)!important;
+  border-radius:9px!important;
+  border:1px solid #344a34!important;
+  background:#17271b!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+.product-art:before{display:none!important;content:none!important}
+.product-art img{
+  filter:none!important;
+  padding:8px!important;
+}
+.product-info{
+  background:#142319!important;
+  border:1px solid #2e422e!important;
+  border-radius:0 0 8px 8px!important;
+  box-shadow:none!important;
+}
+.product-name{color:#edf1e8!important}
+.product-brand,.product-desc{color:#aab99a!important}
+.product-price{color:#c4d99b!important}
+.add-btn,.primary-btn,.secondary-btn{
+  border-radius:7px!important;
+  background:#527344!important;
+  border:1px solid #718c59!important;
+  color:#f2f5eb!important;
+  box-shadow:none!important;
+}
+.add-btn{font-size:12px!important}
+.favorite{
+  border-radius:6px!important;
+  background:#102016!important;
+  border:1px solid #40553a!important;
+  backdrop-filter:none!important;
+  text-shadow:none!important;
+}
+.search-wrap input,.search-filters select,.checkout input,.promo-entry input{
+  border-radius:7px!important;
+  background:#111f15!important;
+  border:1px solid #3a5036!important;
+  box-shadow:none!important;
+}
+.bottom-nav{
+  background:#0b1710!important;
+  border-top:1px solid #354735!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.nav-item,.nav-item.selected{color:#aab99a!important;text-shadow:none!important}
+.nav-item .nav-icon,.nav-item.selected .nav-icon{
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+.nav-item .nav-icon svg{filter:none!important}
+.nav-item.selected{color:#d2e0b5!important}
+.nav-item i{background:#66834b!important;box-shadow:none!important}
+dialog,.product-dialog{
+  border:1px solid #40563a!important;
+  border-radius:10px!important;
+  background:#122017!important;
+  box-shadow:none!important;
+}
+dialog::backdrop{background:rgba(2,8,4,.78)!important;backdrop-filter:none!important}
+.profile-card,.order-card,.profile-stat,.cart-row,.cart-footer{
+  background:#142319!important;
+  border:1px solid #354735!important;
+  border-radius:9px!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.profile-avatar{box-shadow:none!important;border-color:#78945c!important}
+.profile-stat b,.order-total{color:#c4d99b!important}
+.order-status{border-radius:5px!important}
+#toast{
+  background:#17271b!important;
+  border:1px solid #4a613e!important;
+  border-radius:7px!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.cart-thumb,.cart-empty-icon{
+  border-radius:7px!important;
+  background:#1b3020!important;
+  box-shadow:none!important;
+}
+.quantity-control button,.promo-entry button,.order-reschedule button{
+  border-radius:6px!important;
+  box-shadow:none!important;
+}
+.detail-image{
+  border-radius:8px!important;
+  background:#17271b!important;
+  box-shadow:none!important;
+}
+.detail-bottom{background:#122017!important}
+.profile-tree .tree-star,.profile-tree .tree-light{display:none!important}
+.profile-tree .tree-bauble{opacity:.45!important}
+.ambient-water{display:none!important}
+.ambient-smoke{
+  position:fixed!important;
+  z-index:0!important;
+  top:74px!important;
+  left:0!important;
+  width:100%!important;
+  height:120px!important;
+  opacity:.24!important;
+  filter:none!important;
+  pointer-events:none!important;
+  background:
+    linear-gradient(178deg,transparent 8%,rgba(172,187,154,.10) 27%,transparent 46%),
+    linear-gradient(183deg,transparent 35%,rgba(164,181,149,.08) 57%,transparent 77%),
+    linear-gradient(176deg,transparent 57%,rgba(190,198,174,.06) 74%,transparent 92%)!important;
+  animation:none!important;
+}
+.snowfall{display:none!important}
+@keyframes fadeUp{from{opacity:1}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
