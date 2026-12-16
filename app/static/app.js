@@ -70,7 +70,7 @@
     root.innerHTML=products.length?products.map(p=>{
       const img=imageUrl(p.image_url),fav=state.favorites.has(p.id);
       return `<article class="product" data-product="${p.id}" tabindex="0" role="button" aria-label="Подробнее о ${esc(p.name)}"><div class="product-art">
-        <button class="favorite ${fav?"on":""}" data-fav="${p.id}" type="button" aria-label="Избранное">${fav?"♥":"♡"}</button>
+        <button class="favorite ${fav?"on":""}" data-fav="${p.id}" type="button" aria-label="${fav?"Убрать из избранного":"В избранное"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 4.8c-2.2-2-5.8-1.3-7.5 1.1-1.7-2.4-5.3-3.1-7.5-1.1-2.6 2.4-1.2 6.4 1 8.6L12 20l6.5-6.6c2.2-2.2 3.6-6.2 1-8.6Z" fill="${fav?"currentColor":"none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
         ${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">`:'<span class="placeholder">SOTW</span>'}
         </div><div class="product-info"><div class="product-name">${esc(p.name)}</div>
         <div class="product-brand">${esc(p.brand||"Бренд не указан")}</div>
