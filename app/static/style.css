@@ -1870,3 +1870,36 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
 @media(prefers-reduced-motion:reduce){
   .evergreen-logo .tree-light{animation:none!important}
 }
+
+
+/* Make the tree ornaments glow as brightly as the holiday lights */
+.evergreen-logo .tree-light{
+  opacity:1!important;
+  stroke:#fff!important;
+  stroke-width:.55!important;
+  filter:brightness(1.55) saturate(1.45)!important;
+  animation:treeBaubleRadiance 1.15s ease-in-out infinite alternate!important;
+}
+.evergreen-logo .light-yellow{
+  fill:#fff52b!important;
+  filter:brightness(1.65) drop-shadow(0 0 3px #fff52b) drop-shadow(0 0 7px #fff52b) drop-shadow(0 0 11px rgba(255,245,43,.9))!important;
+}
+.evergreen-logo .light-red{
+  fill:#ff1738!important;
+  filter:brightness(1.6) drop-shadow(0 0 3px #ff1738) drop-shadow(0 0 7px #ff1738) drop-shadow(0 0 11px rgba(255,23,56,.9))!important;
+}
+.evergreen-logo .light-orange{
+  fill:#ff7414!important;
+  filter:brightness(1.65) drop-shadow(0 0 3px #ff7414) drop-shadow(0 0 7px #ff7414) drop-shadow(0 0 11px rgba(255,116,20,.9))!important;
+}
+.evergreen-logo .light-blue{
+  fill:#16bfff!important;
+  filter:brightness(1.7) drop-shadow(0 0 3px #16bfff) drop-shadow(0 0 7px #16bfff) drop-shadow(0 0 11px rgba(22,191,255,.9))!important;
+}
+@keyframes treeBaubleRadiance{
+  from{opacity:.82;filter:brightness(1.25) saturate(1.3)}
+  to{opacity:1;filter:brightness(1.8) saturate(1.65)}
+}
+@media(prefers-reduced-motion:reduce){
+  .evergreen-logo .tree-light{animation:none!important;opacity:1!important}
+}
