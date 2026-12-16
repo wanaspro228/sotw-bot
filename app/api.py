@@ -257,7 +257,11 @@ async def get_me(
             try:
                 items = json.loads(order.items_json)
                 if isinstance(items, list):
-                    competition_toys += len(items)
+                    competition_toys += sum(
+                        max(0, int(item.get("quantity", 1) or 0))
+                        for item in items
+                        if isinstance(item, dict)
+                    )
             except (TypeError, json.JSONDecodeError):
                 continue
     return {
