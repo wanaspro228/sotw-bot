@@ -1224,17 +1224,35 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
 }
 
 
-/* Snow starts at the very top edge and falls across the sticky header too. */
+/* Continuous snowfall: animate repeating backgrounds, never move the full layer off-screen. */
 .snowfall{
-  top:0!important;left:0!important;right:0!important;bottom:0!important;
+  position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;
   height:100vh!important;height:100dvh!important;
-  z-index:6!important;
-  background-position:0 0!important;
+  z-index:6!important;pointer-events:none!important;overflow:hidden!important;opacity:.72;
+  background-repeat:repeat!important;
+  animation:snowDriftBase 17s linear infinite!important;
 }
-.snowfall:before,.snowfall:after{top:-100%!important;bottom:auto!important}
-@keyframes snowFall{
-  from{transform:translate3d(0,-100%,0)}
-  to{transform:translate3d(24px,100%,0)}
+.snowfall:before,.snowfall:after{
+  content:""!important;position:absolute!important;inset:0!important;
+  background-repeat:repeat!important;transform:none!important;
+}
+.snowfall:before{
+  animation:snowDriftMid 24s linear infinite!important;
+}
+.snowfall:after{
+  animation:snowDriftSlow 31s linear infinite!important;
+}
+@keyframes snowDriftBase{
+  from{background-position:0 0}
+  to{background-position:24px 310px}
+}
+@keyframes snowDriftMid{
+  from{background-position:0 0}
+  to{background-position:-35px 230px}
+}
+@keyframes snowDriftSlow{
+  from{background-position:0 0}
+  to{background-position:42px 360px}
 }
 /* Keep the quote card free of decorative snowflakes. */
 .hero:before{content:none!important;display:none!important;animation:none!important}
