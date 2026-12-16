@@ -1,8 +1,10 @@
 import json
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Product, Order, PromoCode, Category, Brand
+from app.models import Product, Order, PromoCode, Category, Brand, CompetitionState
 
 
 DEMO_PRODUCTS = [
@@ -52,6 +54,14 @@ async def init_db(engine):
         for name, ddl in (("subtotal", "INTEGER NOT NULL DEFAULT 0"), ("discount_amount", "INTEGER NOT NULL DEFAULT 0"), ("promo_code", "VARCHAR(32)"), ("reschedule_requested_date", "VARCHAR(10)")):
             if name not in columns:
                 await conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {ddl}"))
+
+    async with SessionLocal() as session:
+        competition = await session.get(CompetitionState, 1)
+        if competition is None:
+            started_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            ends_at = datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Helsinki")).astimezone(timezone.utc).replace(tzinfo=None)
+            session.add(CompetitionState(id=1, started_at=started_at, ends_at=ends_at))
+            await session.commit()
 
     async with SessionLocal() as session:
         legacy_brands = (await session.scalars(select(Product.description).where(Product.description.is_not(None), Product.description != "").distinct())).all()
