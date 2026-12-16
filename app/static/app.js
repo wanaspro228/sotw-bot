@@ -163,14 +163,17 @@
       if(tree){
         tree.querySelectorAll(".contest-ornament").forEach(node=>node.remove());
         const palette=["#ff4057","#ffd34e","#31c5ff","#ff8b32","#b58cff","#62df9a"];
-        for(let i=0;i<Math.min(toyCount,40);i++){
+        const ornamentSize=Math.max(2,Math.min(7,180/Math.sqrt(Math.max(toyCount,1))));
+        for(let i=0;i<toyCount;i++){
           const ornament=document.createElement("b");
           ornament.className="contest-ornament";
-          const y=43+((i*37)%86);
-          const halfWidth=8+(y-43)*0.48;
+          const y=42+((i*29)%91);
+          const halfWidth=7+(y-42)*0.52;
           const x=Math.sin(i*2.399963)*halfWidth;
           ornament.style.left=`calc(50% + ${x.toFixed(1)}px)`;
           ornament.style.top=`${y}px`;
+          ornament.style.width=ornamentSize+"px";
+          ornament.style.height=ornamentSize+"px";
           ornament.style.background=palette[i%palette.length];
           ornament.style.setProperty("--ornament-delay",`${(i%7)*0.13}s`);
           tree.appendChild(ornament);
@@ -178,7 +181,7 @@
       }
     } catch(e) { card.innerHTML=`<div class="empty">${esc(e.message)}</div>`; $("profileOrderCount").textContent="—"; if($("profileTreeCount"))$("profileTreeCount").textContent="—"; }
   }
-  const statusLabels={pending:["Ожидает подтверждения","pending"],accepted:["Принят","accepted"],closed:["Закрыт","closed"],rejected:["Отклонён","rejected"]};
+  const statusLabels={pending:["Ожидает подтверждения","pending"],accepted:["Принят","accepted"],closed:["Успешно","closed"],rejected:["Отклонён","rejected"]};
   function renderOrders() {
     const root=$("ordersList");if(!root)return;
     if(!state.orders.length){root.innerHTML='<div class="empty">У вас пока нет заказов</div>';return;}
