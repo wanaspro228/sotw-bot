@@ -1922,3 +1922,36 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
 @media(prefers-reduced-motion:reduce){
   .topbar:after{animation:none!important;opacity:1!important}
 }
+
+
+/* Extra-bright festive garland: vivid bulbs and a much stronger star-like halo */
+.topbar:after{
+  opacity:1!important;
+  filter:brightness(1.85) saturate(1.65)
+    drop-shadow(0 0 4px rgba(255,244,190,.98))
+    drop-shadow(0 0 10px rgba(255,220,110,.95))
+    drop-shadow(0 0 22px rgba(255,190,70,.82))
+    drop-shadow(0 0 36px rgba(255,170,55,.58))!important;
+  animation:garlandExtraBright 1.25s ease-in-out infinite alternate!important;
+}
+@keyframes garlandExtraBright{
+  from{
+    opacity:.86;
+    filter:brightness(1.45) saturate(1.45)
+      drop-shadow(0 0 3px rgba(255,244,190,.82))
+      drop-shadow(0 0 8px rgba(255,220,110,.78))
+      drop-shadow(0 0 16px rgba(255,190,70,.62))
+      drop-shadow(0 0 26px rgba(255,170,55,.38));
+  }
+  to{
+    opacity:1;
+    filter:brightness(2.1) saturate(1.8)
+      drop-shadow(0 0 6px rgba(255,255,225,1))
+      drop-shadow(0 0 14px rgba(255,225,125,1))
+      drop-shadow(0 0 28px rgba(255,190,70,.92))
+      drop-shadow(0 0 44px rgba(255,160,45,.68));
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .topbar:after{animation:none!important;opacity:1!important}
+}
