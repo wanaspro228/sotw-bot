@@ -1639,3 +1639,119 @@ dialog::backdrop{background:rgba(2,8,4,.78)!important;backdrop-filter:none!impor
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+
+/* Caribbean island lake at night: deep blue-green water, silver mist, rounded smoky cards */
+:root{
+ --bg:#030b10!important;--panel:#08151b!important;--panel-2:#10232a!important;
+ --text:#dce7e5!important;--muted:#879d9c!important;--line:#20383b!important;
+ --glow:rgba(80,137,139,.13)!important;
+}
+html,body{background:#030b10!important;color:#dce7e5!important}
+body{
+ background:
+  radial-gradient(ellipse at 50% -12%,rgba(28,66,69,.28),transparent 52%),
+  linear-gradient(180deg,#07151b 0%,#030b10 72%,#02070b 100%)!important;
+}
+.topbar{background:rgba(4,13,18,.96)!important;border-color:#1b3035!important;border-radius:0 0 20px 20px!important}
+.brand-mark{background:#0b1c21!important;border-color:#456264!important;border-radius:16px!important;box-shadow:none!important}
+.brand-mark svg{width:35px!important;height:35px!important}
+.hero{background:linear-gradient(145deg,#10282b,#08171d 78%)!important;border-color:#294448!important;border-radius:24px!important}
+.hero h1 em{color:#9dbbb5!important}
+.category{background:#0a1a20!important;border-color:#294247!important;color:#d5e2df!important;border-radius:22px!important}
+.category.active{background:#294b4a!important;border-color:#557c78!important;box-shadow:none!important}
+.product-grid{gap:20px 13px!important}
+.product{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid #1e393c!important;border-radius:25px!important;
+ background:#061219!important;box-shadow:0 9px 24px rgba(0,0,0,.32)!important;
+}
+.product:before{
+ content:""!important;display:block!important;position:absolute!important;z-index:0!important;
+ inset:-25px!important;pointer-events:none!important;
+ background:
+  radial-gradient(ellipse at 12% 18%,rgba(177,196,185,.20),transparent 37%),
+  radial-gradient(ellipse at 88% 40%,rgba(105,151,145,.17),transparent 39%),
+  radial-gradient(ellipse at 45% 95%,rgba(78,123,116,.19),transparent 44%)!important;
+ filter:blur(19px)!important;opacity:.82!important;
+ animation:cardMist 16s ease-in-out infinite alternate!important;
+}
+.product-art{
+ position:relative!important;z-index:1!important;overflow:hidden!important;
+ height:clamp(150px,42vw,220px)!important;border:0!important;
+ border-radius:24px 24px 17px 17px!important;
+ background:linear-gradient(180deg,rgba(3,12,16,.22),rgba(3,12,16,.7)),linear-gradient(145deg,#142c30,#07151b)!important;
+}
+.product-art:before{
+ content:""!important;display:block!important;position:absolute!important;
+ inset:-22% -35%!important;width:auto!important;height:auto!important;right:auto!important;top:auto!important;
+ border-radius:50%!important;
+ background:
+  radial-gradient(ellipse at 20% 45%,rgba(205,216,205,.24),transparent 34%),
+  radial-gradient(ellipse at 73% 55%,rgba(151,180,171,.18),transparent 40%)!important;
+ filter:blur(15px)!important;opacity:.9!important;
+ animation:smokeAcross 19s ease-in-out infinite alternate!important;
+}
+.product-art:after{
+ content:""!important;position:absolute!important;z-index:1!important;inset:auto -10% -12% -10%!important;
+ height:45%!important;pointer-events:none!important;
+ background:linear-gradient(180deg,transparent,rgba(2,9,13,.52))!important;
+}
+.product-art img{position:relative!important;z-index:2!important;filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))!important}
+.product-info{
+ position:relative!important;z-index:1!important;margin:0!important;
+ padding:12px 12px 14px!important;border:0!important;
+ border-radius:0 0 24px 24px!important;
+ background:linear-gradient(180deg,#0b1a20,#061117)!important;
+}
+.product-name{color:#e0eae7!important}
+.product-brand,.product-desc{color:#92aaa5!important}
+.product-price{color:#a9c7bc!important}
+.add-btn,.primary-btn,.secondary-btn{
+ border-radius:20px!important;background:#294b49!important;
+ border:1px solid #466966!important;color:#e5efeb!important;box-shadow:none!important;
+}
+.favorite{border-radius:50%!important;background:rgba(4,15,19,.78)!important}
+.search-wrap input,.search-filters select,.checkout input,.promo-entry input{
+ border-radius:19px!important;background:#08171d!important;border-color:#284247!important;
+}
+.bottom-nav{background:rgba(3,11,16,.97)!important;border-color:#20383b!important;border-radius:22px 22px 0 0!important}
+dialog,.product-dialog{background:#08171d!important;border-color:#315052!important;border-radius:26px!important}
+.profile-card,.order-card,.profile-stat,.cart-row,.cart-footer{
+ background:#08171d!important;border-color:#20383b!important;border-radius:22px!important;box-shadow:none!important;
+}
+.detail-image{border-radius:19px!important;background:#102329!important}
+#toast{background:#0b1c21!important;border-color:#315052!important;border-radius:19px!important;box-shadow:none!important}
+.ambient-smoke{
+ top:68px!important;height:210px!important;opacity:.2!important;filter:blur(1px)!important;
+ background:
+  linear-gradient(177deg,transparent 8%,rgba(175,197,188,.12) 27%,transparent 46%),
+  linear-gradient(183deg,transparent 35%,rgba(142,177,170,.10) 57%,transparent 77%),
+  linear-gradient(176deg,transparent 57%,rgba(191,205,193,.08) 74%,transparent 92%)!important;
+ animation:mistOverLake 23s ease-in-out infinite alternate!important;
+}
+.ambient-water{display:block!important;opacity:.26!important;filter:blur(24px)!important;
+ background:radial-gradient(ellipse at 48% 100%,rgba(23,76,80,.72),transparent 66%)!important}
+.snowfall{
+ display:block!important;position:fixed!important;inset:0!important;z-index:3!important;
+ pointer-events:none!important;overflow:hidden!important;opacity:.55!important;
+ background-image:
+  radial-gradient(2px 2px at 18px 34px,rgba(235,245,242,.88) 98%,transparent),
+  radial-gradient(1.5px 1.5px at 92px 118px,rgba(224,239,235,.72) 98%,transparent),
+  radial-gradient(2px 2px at 172px 76px,rgba(238,247,242,.78) 98%,transparent),
+  radial-gradient(1px 1px at 224px 180px,rgba(224,239,235,.68) 98%,transparent)!important;
+ background-size:260px 230px!important;animation:snowDriftBase 17s linear infinite!important;
+}
+.snowfall:before,.snowfall:after{content:""!important;display:block!important;position:absolute!important;inset:0!important;pointer-events:none!important;background-repeat:repeat!important}
+.snowfall:before{
+ background-image:radial-gradient(2px 2px at 54px 22px,rgba(244,249,245,.75) 98%,transparent),radial-gradient(1px 1px at 142px 152px,rgba(220,237,230,.62) 98%,transparent)!important;
+ background-size:310px 280px!important;animation:snowDriftMid 24s linear infinite!important;
+}
+.snowfall:after{
+ background-image:radial-gradient(1px 1px at 32px 88px,rgba(241,248,241,.58) 98%,transparent),radial-gradient(1.5px 1.5px at 188px 42px,rgba(226,240,233,.64) 98%,transparent)!important;
+ background-size:370px 330px!important;animation:snowDriftSlow 31s linear infinite!important;
+}
+@keyframes cardMist{from{transform:translate3d(-3%,0,0) scale(1)}to{transform:translate3d(3%,2%,0) scale(1.05)}}
+@keyframes smokeAcross{from{transform:translate3d(-5%,0,0) rotate(-2deg)}to{transform:translate3d(5%,-3%,0) rotate(2deg)}}
+@keyframes mistOverLake{from{transform:translate3d(-2%,0,0)}to{transform:translate3d(2%,10px,0)}}
+@media(prefers-reduced-motion:reduce){.product:before,.product-art:before,.snowfall,.snowfall:before,.snowfall:after,.ambient-smoke{animation:none!important}}
