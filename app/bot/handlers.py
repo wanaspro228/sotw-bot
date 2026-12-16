@@ -15,7 +15,7 @@ from sqlalchemy import select, func
 
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Product, Order, PromoCode, Category, Brand, TelegramUser, AdminUser
+from app.models import Product, Order, PromoCode, Category, Brand, TelegramUser, AdminUser, GroupWishItem
 from app.schemas import OrderPayload
 from app.services import create_order
 from app.delivery_schedule import refresh_daily_delivery_schedule
@@ -832,11 +832,66 @@ async def edit_product_image_document(message: Message, state: FSMContext):
 
 @router.message(Command("add"))
 async def add_command(message: Message, state: FSMContext):
+    # В админ-группе /add НАЗВАНИЕ КОЛИЧЕСТВО добавляет позицию в список закупок.
+    if message.chat.type in {"group", "supergroup"}:
+        if message.chat.id != settings.admin_group_id:
+            await message.reply("Эта команда доступна только в рабочей группе.")
+            return
+        parts = (message.text or "").split()
+        if len(parts) < 3:
+            await message.reply("Формат: /add название товара количество\nНапример: /add Waka 20000 5")
+            return
+        quantity_raw = parts[-1]
+        if not quantity_raw.isdigit() or not 1 <= int(quantity_raw) <= 100000:
+            await message.reply("Количество должно быть целым числом от 1 до 100000.")
+            return
+        name = " ".join(parts[1:-1]).strip()
+        if not 1 <= len(name) <= 160:
+            await message.reply("Укажите название товара (до 160 символов).")
+            return
+        quantity = int(quantity_raw)
+        async with SessionLocal() as session:
+            item = await session.scalar(
+                select(GroupWishItem).where(
+                    GroupWishItem.chat_id == message.chat.id,
+                    func.lower(GroupWishItem.name) == name.lower(),
+                )
+            )
+            if item is None:
+                item = GroupWishItem(chat_id=message.chat.id, name=name, quantity=quantity)
+                session.add(item)
+                total = quantity
+            else:
+                item.quantity += quantity
+                total = item.quantity
+                item.name = name
+            await session.commit()
+        await message.reply(f"✅ Добавлено: {name} × {quantity}.\nВ списке теперь: {total} шт.")
+        return
+
+    # В личном чате сохраняем прежнее поведение админ-команды добавления товара в каталог.
     if not is_admin(message.from_user.id):
         await message.answer("Недостаточно прав."); return
     await state.set_state(AddProduct.name)
     await message.answer("Введите название нового товара:")
 
+
+@router.message(Command("wishlist", "list"))
+async def wishlist_command(message: Message):
+    if message.chat.type not in {"group", "supergroup"} or message.chat.id != settings.admin_group_id:
+        await message.reply("Список желаемого доступен в рабочей группе.")
+        return
+    async with SessionLocal() as session:
+        items = (await session.scalars(
+            select(GroupWishItem)
+            .where(GroupWishItem.chat_id == message.chat.id, GroupWishItem.quantity > 0)
+            .order_by(func.lower(GroupWishItem.name))
+        )).all()
+    if not items:
+        await message.reply("📋 Список желаемого пока пуст.\nДобавить товар: /add название количество")
+        return
+    lines = [f"• {item.name} — {item.quantity} шт." for item in items]
+    await message.reply("📋 Список желаемого / закупок:\n\n" + "\n".join(lines))
 
 @router.message(F.chat.id == settings.admin_group_id, F.reply_to_message, F.text)
 async def admin_reply(message: Message):
