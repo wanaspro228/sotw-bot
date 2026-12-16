@@ -1222,3 +1222,20 @@ body:before,body:after,.ambient,.ambient-smoke,.ambient-water,
   .detail-bottom strong{font-size:12px!important}
   .detail-image{width:132px!important;height:120px!important;min-height:120px!important}
 }
+
+
+/* Snow starts at the very top edge and falls across the sticky header too. */
+.snowfall{
+  top:0!important;left:0!important;right:0!important;bottom:0!important;
+  height:100vh!important;height:100dvh!important;
+  z-index:6!important;
+  background-position:0 0!important;
+}
+.snowfall:before,.snowfall:after{top:-100%!important;bottom:auto!important}
+@keyframes snowFall{
+  from{transform:translate3d(0,-100%,0)}
+  to{transform:translate3d(24px,100%,0)}
+}
+/* Keep the quote card free of decorative snowflakes. */
+.hero:before{content:none!important;display:none!important;animation:none!important}
+.hero-quote:before,.hero-quote:after{content:none!important;display:none!important}
