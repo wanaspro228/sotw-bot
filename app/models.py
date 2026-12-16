@@ -79,6 +79,15 @@ class AdminUser(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class GroupWishItem(Base):
+    __tablename__ = "group_wish_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    chat_id: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 class DailySchedule(Base):
     __tablename__ = "daily_schedules"
     delivery_date: Mapped[str] = mapped_column(String(10), primary_key=True)
