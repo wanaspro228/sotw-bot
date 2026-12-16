@@ -68,21 +68,26 @@ async def daily_competition_report(bot: Bot):
                         except (TypeError, json.JSONDecodeError):
                             positions = 0
                         if positions:
-                            scores[order.telegram_user_id] = scores.get(order.telegram_user_id, 0) + positions
+                            entry = scores.setdefault(order.telegram_user_id, {"toys": 0, "orders": 0})
+                            entry["toys"] += positions
+                            entry["orders"] += 1
                     users = {}
                     if scores:
                         rows = await session.scalars(select(TelegramUser).where(
                             TelegramUser.telegram_user_id.in_(list(scores))
                         ))
                         users = {u.telegram_user_id: u for u in rows.all()}
-                    ranking = sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))
+                    ranking = sorted(scores.items(), key=lambda pair: (-pair[1]["toys"], pair[0]))
                     lines = []
-                    for rank, (user_id, toys) in enumerate(ranking, 1):
+                    for rank, (user_id, stats) in enumerate(ranking, 1):
+                        toys = stats["toys"]
+                        orders_count = stats["orders"]
                         user = users.get(user_id)
                         label = (f"@{user.username}" if user and user.username else
                                  " ".join(x for x in [user.first_name, user.last_name] if x) if user else f"ID {user_id}")
                         word = "игрушка" if toys % 10 == 1 and toys % 100 != 11 else "игрушки" if toys % 10 in (2, 3, 4) and toys % 100 not in (12, 13, 14) else "игрушек"
-                        lines.append(f"{rank}. {label} — 🎄 {toys} {word}")
+                        order_word = "заказ" if orders_count % 10 == 1 and orders_count % 100 != 11 else "заказа" if orders_count % 10 in (2, 3, 4) and orders_count % 100 not in (12, 13, 14) else "заказов"
+                        lines.append(f"{rank}. {label} — {orders_count} {order_word} · 🎄 {toys} {word}")
                     body = "\n".join(lines) if lines else "Пока нет участников с успешно завершёнными заказами."
                     report = (
                         f"🎄 НОВОГОДНИЙ РЕЙТИНГ · {report_date}\n\n{body}\n\n"
