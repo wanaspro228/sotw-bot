@@ -156,7 +156,27 @@
       card.innerHTML=`${avatar?`<img class="profile-avatar" src="${esc(avatar)}" alt="Аватар Telegram" referrerpolicy="no-referrer">`:'<div class="profile-avatar profile-avatar-fallback">S</div>'}
         <div><div class="profile-name">${esc(name)}</div><div class="profile-username">${esc(p.username?"@"+p.username:"username не указан")}</div></div>`;
       $("profileOrderCount").textContent=p.orders_count??0;
-    } catch(e) { card.innerHTML=`<div class="empty">${esc(e.message)}</div>`; $("profileOrderCount").textContent="—"; }
+      const toyCount=Number(p.competition_toys)||0;
+      const toyCounter=$("profileTreeCount");
+      if(toyCounter)toyCounter.textContent=toyCount;
+      const tree=$("profileTree");
+      if(tree){
+        tree.querySelectorAll(".contest-ornament").forEach(node=>node.remove());
+        const palette=["#ff4057","#ffd34e","#31c5ff","#ff8b32","#b58cff","#62df9a"];
+        for(let i=0;i<Math.min(toyCount,40);i++){
+          const ornament=document.createElement("b");
+          ornament.className="contest-ornament";
+          const y=43+((i*37)%86);
+          const halfWidth=8+(y-43)*0.48;
+          const x=Math.sin(i*2.399963)*halfWidth;
+          ornament.style.left=`calc(50% + ${x.toFixed(1)}px)`;
+          ornament.style.top=`${y}px`;
+          ornament.style.background=palette[i%palette.length];
+          ornament.style.setProperty("--ornament-delay",`${(i%7)*0.13}s`);
+          tree.appendChild(ornament);
+        }
+      }
+    } catch(e) { card.innerHTML=`<div class="empty">${esc(e.message)}</div>`; $("profileOrderCount").textContent="—"; if($("profileTreeCount"))$("profileTreeCount").textContent="—"; }
   }
   const statusLabels={pending:["Ожидает подтверждения","pending"],accepted:["Принят","accepted"],closed:["Закрыт","closed"],rejected:["Отклонён","rejected"]};
   function renderOrders() {
