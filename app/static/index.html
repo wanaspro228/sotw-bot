@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <title>Smoke on the Water</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261216f">
+  <link rel="stylesheet" href="/static/style.css?v=20261216g">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -17,11 +17,17 @@
   <div class="ambient ambient-smoke" aria-hidden="true"></div>
   <header class="topbar">
     <div class="brand-mark" aria-label="Ёлка">
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <path d="M24 3 19 14h10L24 3Z" fill="#b8cbc2"/>
-        <path d="M17 15 11 28h26l-6-13H17Z" fill="#91aaa0"/>
-        <path d="M8 29 3 41h42l-5-12H8Z" fill="#66877c"/>
-        <path d="M21.5 36h5v9h-5z" fill="#655545"/>
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="evergreen-logo">
+        <path class="tree-top" d="M24 3 19.5 14h9L24 3Z"/>
+        <path class="tree-mid" d="M17 14.5 10.5 28h27L31 14.5H17Z"/>
+        <path class="tree-low" d="M8 28.5 2.5 41h43L40 28.5H8Z"/>
+        <path class="tree-trunk" d="M21.5 36h5v9h-5z"/>
+        <circle class="tree-light light-yellow" cx="24" cy="10" r="1.05"/>
+        <circle class="tree-light light-red" cx="17.2" cy="22" r="1.15"/>
+        <circle class="tree-light light-orange" cx="30.8" cy="24" r="1.1"/>
+        <circle class="tree-light light-blue" cx="12" cy="34" r="1.15"/>
+        <circle class="tree-light light-yellow" cx="35.5" cy="34" r="1.1"/>
+        <circle class="tree-light light-red" cx="24" cy="31" r="1.05"/>
       </svg>
     </div>
     <div class="brand-copy"><b>Smoke on the Water</b><small>CURATED GOODS</small></div>
