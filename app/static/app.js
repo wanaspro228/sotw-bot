@@ -171,7 +171,10 @@
           const x=Math.sin(i*2.399963)*halfWidth;
           ornament.style.left=`calc(50% + ${x.toFixed(1)}px)`;
           ornament.style.top=`${y}px`;
-          const ornamentSize=Math.max(2,Math.min(7,180/Math.sqrt(Math.max(toyCount,1))));\n          ornament.style.width=ornamentSize+"px";\n          ornament.style.height=ornamentSize+"px";\n          ornament.style.background=palette[i%palette.length];
+          const ornamentSize=Math.max(2,Math.min(7,180/Math.sqrt(Math.max(toyCount,1))));
+          ornament.style.width=ornamentSize+"px";
+          ornament.style.height=ornamentSize+"px";
+          ornament.style.background=palette[i%palette.length];
           ornament.style.setProperty("--ornament-delay",`${(i%7)*0.13}s`);
           tree.appendChild(ornament);
         }
