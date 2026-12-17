@@ -1984,3 +1984,22 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
 }
 .product-dialog .detail-bottom::before,
 .product-dialog .detail-bottom::after{display:none!important;content:none!important}
+
+
+/* Final product-detail footer cleanup: no green strip and no button outline. */
+#productDialog .product-detail-shell .detail-copy .detail-bottom,
+#productDialog .product-detail-shell .detail-bottom{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  border-top:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  margin-top:18px!important;
+}
+#productDialog .detail-bottom .primary-btn{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
