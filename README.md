@@ -47,3 +47,10 @@ The Mini App sends its raw `Telegram.WebApp.initData` in the `X-Telegram-Init-Da
 - If a real bot token was ever committed, revoke it in @BotFather and issue a new one. Removing `.env` from the current branch does not erase it from earlier Git history.
 - Telegram Mini Apps require HTTPS in production.
 - This starter does not implement full age/identity verification. Before listing age-restricted products, implement legally compliant age verification, delivery restrictions, tax handling, and local regulatory checks for every market served.
+
+
+## Automatic SQLite backups
+
+On startup and once every 24 hours, the application creates a consistent SQLite snapshot using SQLite's online backup API (safe while the app is running). Backups are written to the `backups` directory next to the active database on the Amvera persistent volume (normally `/data/backups`). Each backup is integrity-checked before being finalized; the newest 30 daily snapshots are retained. The app logs the backup path and size. These snapshots survive ordinary application/container redeploys as long as the Amvera `/data` persistent volume is kept attached.
+
+This is an on-volume recovery layer, not an off-site backup: it does not protect against deletion or loss of the entire Amvera persistent volume. For disaster recovery, periodically copy a backup outside Amvera and keep it in a private, access-controlled location because the database contains customer/order data. PostgreSQL databases are not copied by this SQLite backup task.
