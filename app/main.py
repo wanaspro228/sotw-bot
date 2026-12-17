@@ -11,6 +11,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from app.config import settings
 from app.db import engine
+from app.backup import database_backup_loop
 from app.services import init_db
 from app.db import SessionLocal
 from app.models import CompetitionState, DailyCompetitionReport, Order, TelegramUser
@@ -128,6 +129,7 @@ async def main():
     api_task = asyncio.create_task(run_api())
     schedule_task = asyncio.create_task(hourly_delivery_schedule(bot))
     contest_task = asyncio.create_task(daily_competition_report(bot))
+    backup_task = asyncio.create_task(database_backup_loop())
 
     try:
         logger.info("SOTW bot started")
@@ -139,8 +141,9 @@ async def main():
         api_task.cancel()
         schedule_task.cancel()
         contest_task.cancel()
+        backup_task.cancel()
 
-        for task in (api_task, schedule_task, contest_task):
+        for task in (api_task, schedule_task, contest_task, backup_task):
             try:
                 await task
             except asyncio.CancelledError:
