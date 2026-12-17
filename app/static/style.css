@@ -1970,3 +1970,36 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
   to{filter:brightness(1.45);transform:scale(1.14)}
 }
 @media(prefers-reduced-motion:reduce){.profile-tree .contest-ornament{animation:none}}
+
+
+/* Product detail: remove the framed strip around price and add-to-cart. */
+.product-dialog .detail-bottom{
+  border:0!important;
+  border-top:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  padding:0!important;
+  padding-top:0!important;
+}
+.product-dialog .detail-bottom::before,
+.product-dialog .detail-bottom::after{display:none!important;content:none!important}
+
+
+/* Final product-detail footer cleanup: no green strip and no button outline. */
+#productDialog .product-detail-shell .detail-copy .detail-bottom,
+#productDialog .product-detail-shell .detail-bottom{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  border-top:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  margin-top:18px!important;
+}
+#productDialog .detail-bottom .primary-btn{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
