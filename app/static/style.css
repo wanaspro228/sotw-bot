@@ -1970,3 +1970,17 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
   to{filter:brightness(1.45);transform:scale(1.14)}
 }
 @media(prefers-reduced-motion:reduce){.profile-tree .contest-ornament{animation:none}}
+
+
+/* Product detail: remove the framed strip around price and add-to-cart. */
+.product-dialog .detail-bottom{
+  border:0!important;
+  border-top:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  padding:0!important;
+  padding-top:0!important;
+}
+.product-dialog .detail-bottom::before,
+.product-dialog .detail-bottom::after{display:none!important;content:none!important}
