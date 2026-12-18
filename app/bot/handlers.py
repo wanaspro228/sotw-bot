@@ -105,6 +105,7 @@ async def webapp_order(message: Message):
         lines = "\n".join(f"• {item['name']} × {item['quantity']} — {item['price'] * item['quantity']} ₽" for item in items)
         text = (
             f"🛒 Заказ #{order.id}\nКлиент: {order.customer_name}\n"
+            f"Telegram: @{message.from_user.username}" if message.from_user.username else "Telegram: username не указан",
             f"Telegram ID: {order.telegram_user_id}\nКонтакт: {order.contact}\n"
             f"Адрес: {order.address}\nЖелаемая дата: {order.delivery_time}\n\n"
             f"{lines}\n\nСумма: {order.subtotal} ₽\n"
