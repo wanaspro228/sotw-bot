@@ -103,12 +103,11 @@ async def webapp_order(message: Message):
         async with SessionLocal() as session:
             order, items = await create_order(session, message.from_user, payload)
         lines = "\n".join(f"• {item['name']} × {item['quantity']} — {item['price'] * item['quantity']} ₽" for item in items)
+        sender_username = f"@{message.from_user.username}" if message.from_user.username else "не указан"
         text = (
             f"🛒 Заказ #{order.id}\nКлиент: {order.customer_name}\n"
-            f"Отправитель: {message.from_user.full_name}\n"
-            f"Username: @{message.from_user.username}" if message.from_user.username else
-            f"Username: не указан"
-            f"\nTelegram ID: {order.telegram_user_id}\nКонтакт: {order.contact}\n"
+            f"Отправитель: {message.from_user.full_name}\nUsername: {sender_username}\n"
+            f"Telegram ID: {order.telegram_user_id}\nКонтакт: {order.contact}\n"
             f"Адрес: {order.address}\nЖелаемая дата: {order.delivery_time}\n\n"
             f"{lines}\n\nСумма: {order.subtotal} ₽\n"
             f"Промокод: {order.promo_code or 'не использован'}\n"
