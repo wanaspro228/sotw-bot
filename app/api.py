@@ -119,6 +119,7 @@ async def submit_order(
     admin_text = (
         f"🛒 Новый заказ #{order.id}\n"
         f"Клиент: {order.customer_name}\n"
+        f"Telegram: {'@' + user['username'] if user.get('username') else 'username не указан'}\n"
         f"Telegram ID: {order.telegram_user_id}\n"
         f"Контакт: {order.contact}\n"
         f"Адрес: {order.address}\n"

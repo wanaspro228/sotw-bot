@@ -161,15 +161,17 @@
       if(toyCounter)toyCounter.textContent=toyCount;
       const tree=$("profileTree");
       if(tree){
+        tree.style.setProperty("height","300px","important");
+        tree.style.setProperty("min-height","300px","important");
         tree.querySelectorAll(".contest-ornament").forEach(node=>node.remove());
         tree.classList.toggle("has-star",toyCount>=10);
         const palette=["#ff4057","#ffd34e","#31c5ff","#ff8b32","#b58cff","#62df9a"];
-        const ornamentSize=Math.max(3,Math.min(8,210/Math.sqrt(Math.max(toyCount,1))));
+        const ornamentSize=Math.max(3,Math.min(8,220/Math.sqrt(Math.max(toyCount,1))));
         for(let i=0;i<toyCount;i++){
           const ornament=document.createElement("b");
           ornament.className="contest-ornament";
-          const y=54+((i*37)%145);
-          const halfWidth=8+(y-54)*0.52;
+          const y=64+((i*37)%170);
+          const halfWidth=9+(y-64)*0.50;
           const x=Math.sin(i*2.399963)*halfWidth;
           ornament.style.left=`calc(50% + ${x.toFixed(1)}px)`;
           ornament.style.top=`${y}px`;
