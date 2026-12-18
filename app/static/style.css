@@ -2019,3 +2019,25 @@ dialog,.product-dialog{background:#08171d!important;border-color:#315052!importa
 .profile-tree .tree-trunk{top:211px!important;height:25px!important;width:13px!important;left:calc(50% - 6.5px)!important}
 .profile-tree:after{bottom:9px!important}
 .profile-tree .tree-light,.profile-tree .tree-bauble{display:none!important}
+
+
+/* Hard override for the profile contest tree: force the taller layout on the actual profile element. */
+#profileView #profileTree.profile-tree{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  height:300px!important;
+  min-height:300px!important;
+  max-height:none!important;
+  overflow:hidden!important;
+  margin:18px auto 4px!important;
+  box-sizing:border-box!important;
+}
+#profileView #profileTree .tree-layer-one{top:48px!important;--w:43px!important;--h:72px!important}
+#profileView #profileTree .tree-layer-two{top:91px!important;--w:69px!important;--h:96px!important}
+#profileView #profileTree .tree-layer-three{top:137px!important;--w:96px!important;--h:119px!important}
+#profileView #profileTree .tree-trunk{top:250px!important;height:28px!important;width:14px!important;left:calc(50% - 7px)!important}
+#profileView #profileTree .tree-star{display:none!important;left:calc(50% - 15px)!important;top:5px!important;font-size:34px!important;line-height:1!important;color:#fff078!important;text-shadow:0 0 8px #fff078,0 0 18px #ffd84a,0 0 30px #ffb52e!important}
+#profileView #profileTree.has-star .tree-star{display:block!important}
+#profileView #profileTree .tree-light,
+#profileView #profileTree .tree-bauble{display:none!important}
